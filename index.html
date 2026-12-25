@@ -2275,21 +2275,21 @@ async function idDesign9(cv,e){const d=await idData(e);cv.width=IW;cv.height=IH;
  x.fillStyle='#9aa0a6';x.font='500 15px Inter';x.fillText(d.foot,44,IH-36);return cv}
 const ID_DESIGNS=[['1','নীল পাশের প্যানেল',idDesign1],['2','বাঁকা হেডার',idDesign2],['3','সাদা ও সোনালি ফ্রেম',idDesign3],['4','গাঢ় নীল ও সোনালি',idDesign4],['5','মিহরাব আকৃতির ছবি',idDesign5],['6','লম্বা: গোল ছবি',idDesign6],['7','লম্বা: কোনাকুনি নকশা',idDesign7],['8','লম্বা: বড় ছবি',idDesign8],['9','আধুনিক সোনালি দাগ',idDesign9]];
 const ID_PORTRAIT=['6','7','8'];
-async function drawIdCard(cv,e,dz){const k=dz||S().idDesign||'1';const f=(ID_DESIGNS.find(z=>z[0]===String(k))||ID_DESIGNS[0])[2];return f(cv,e)}
+async function drawIdCard(cv,e,dz){const k=dz||S().idCard||'6';const f=(ID_DESIGNS.find(z=>z[0]===String(k))||ID_DESIGNS[0])[2];return f(cv,e)}
 const idState={batch:''};
 VIEWS.idcard=function(root){clear(root);
  if(!idState.batch){const b=all('batches').find(b=>b.status!=='completed')||all('batches')[0];if(b)idState.batch=b.id}
  const bs=h('select');batchOpts().forEach(([v,t])=>bs.append(h('option',{value:v,text:t})));bs.value=idState.batch;bs.addEventListener('change',()=>{idState.batch=bs.value;refresh()});
  const msg=h('p',{class:'muted small',role:'status'});
  root.append(h('div',{class:'tbar'},h('div',{class:'grow'},h('label',{text:'ব্যাচ'}),bs),h('button',{type:'button',class:'btn gold',text:'সবার কার্ড প্রিন্টের PDF',onclick:async ev=>{
-   const en=list();if(!en.length)return;const bt=ev.currentTarget;bt.disabled=true;try{const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});const cv=document.createElement('canvas');const port=ID_PORTRAIT.includes(String(S().idDesign||'1'));const W=port?54:85.6,H=port?85.6:54,cols=port?3:2,per=port?9:10,gx=port?8:10,gy=port?6:4,mx=(210-cols*W-(cols-1)*gx)/2,my=12;
+   const en=list();if(!en.length)return;const bt=ev.currentTarget;bt.disabled=true;try{const pdf=new window.jspdf.jsPDF({unit:'mm',format:'a4'});const cv=document.createElement('canvas');const port=ID_PORTRAIT.includes(String(S().idCard||'6'));const W=port?54:85.6,H=port?85.6:54,cols=port?3:2,per=port?9:10,gx=port?8:10,gy=port?6:4,mx=(210-cols*W-(cols-1)*gx)/2,my=12;
     for(let i=0;i<en.length;i++){const k=i%per;if(i&&!k)pdf.addPage();msg.textContent='তৈরি হচ্ছে: '+bnd(i+1)+' / '+bnd(en.length);await drawIdCard(cv,en[i].e);const px=mx+(k%cols)*(W+gx),py=my+Math.floor(k/cols)*(H+gy);pdf.addImage(cv.toDataURL('image/jpeg',0.92),'JPEG',px,py,W,H);pdf.setDrawColor(200);pdf.rect(px,py,W,H)}
     const r=await saveFile(pdf.output('blob'),'ID_Cards_'+safeName(get('batches',idState.batch).titleEn||'').replace(/[ ·]+/g,'-')+'.pdf');msg.textContent=r==='saved'?'সেভ হয়েছে। A4 কাগজে প্রিন্ট করে দাগ বরাবর কাটুন।':''}catch(x){msg.textContent='তৈরি করা গেল না: '+x.message}finally{bt.disabled=false}}})),msg);
- const cur=String(S().idDesign||'1');root.append(h('div',{class:'panel',style:'padding:12px'},h('b',{text:'কার্ডের ডিজাইন'}),h('div',{class:'seg',style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px'},...ID_DESIGNS.map(([k,t])=>h('button',{type:'button',class:k===cur?'on':'','aria-pressed':k===cur?'true':'false',text:bnd(k)+'. '+t,onclick:()=>{setSettings({idDesign:k});refresh();toast(T('ডিজাইন বদলানো হয়েছে'))}}))),h('p',{class:'muted small',style:'margin:6px 0 0',text:'যেটা বাছবেন, সব কার্ড আর প্রিন্টের PDF সেই ডিজাইনে হবে। হাতে বানানো আইডি কার্ডেও এটাই।'})));
+ const cur=String(S().idCard||'6');root.append(h('div',{class:'panel',style:'padding:12px'},h('b',{text:'কার্ডের ডিজাইন'}),h('div',{class:'seg',style:'display:flex;flex-wrap:wrap;gap:6px;margin-top:8px'},...ID_DESIGNS.map(([k,t])=>h('button',{type:'button',class:k===cur?'on':'','aria-pressed':k===cur?'true':'false',text:bnd(k)+'. '+t,onclick:()=>{setSettings({idCard:k});refresh();toast(T('ডিজাইন বদলানো হয়েছে'))}}))),h('p',{class:'muted small',style:'margin:6px 0 0',text:'যেটা বাছবেন, সব কার্ড আর প্রিন্টের PDF সেই ডিজাইনে হবে। হাতে বানানো আইডি কার্ডেও এটাই।'})));
  root.append(issuedPanel('idcard'));
  const b=get('batches',idState.batch);if(!b){root.append(h('div',{class:'panel empty',text:'আগে একটি ব্যাচ তৈরি করুন।'}));return}
  function list(){return enrollsOfBatch(idState.batch).filter(e=>e.status!=='dropped').map(e=>({e,s:studentOf(e)})).filter(r=>r.s).sort((a,c)=>(a.s.sid||'').localeCompare(c.s.sid||''))}
- const en=list();const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fill,minmax('+(ID_PORTRAIT.includes(String(S().idDesign||'1'))?'210px':'300px')+',1fr));gap:14px'});root.append(grid);
+ const en=list();const grid=h('div',{style:'display:grid;grid-template-columns:repeat(auto-fill,minmax('+(ID_PORTRAIT.includes(String(S().idCard||'6'))?'210px':'300px')+',1fr));gap:14px'});root.append(grid);
  if(!en.length)grid.append(h('div',{class:'panel empty',text:'এই ব্যাচে কেউ ভর্তি নেই।'}));
  en.forEach(r=>{const cv=h('canvas',{style:'width:100%;height:auto;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.08);display:block'});drawIdCard(cv,r.e);
   grid.append(h('div',null,cv,h('div',{class:'btns',style:'margin-top:6px'},btn('PNG',async()=>{const c2=document.createElement('canvas');await drawIdCard(c2,r.e);const bl=await new Promise(q=>c2.toBlob(q,'image/png'));shareOrSave(bl,'ID_'+safeName(r.s.sid)+'_'+safeName(r.s.nameEn||'').replace(/ /g,'-')+'.png')},''),
@@ -2943,7 +2943,7 @@ function manualCertForm(x){const isNew=!x;x=Object.assign({kind:'cert',no:nextMa
   onSave:v=>{if(!v.nameEn&&!v.nameAr)return 'নাম লিখুন।';if(v.no&&(all('enrollments').some(e=>e.certNo===v.no)||all('issued').some(i=>i.no===v.no&&i.id!==x.id)))return 'এই সার্টিফিকেট নম্বর আগেই আছে।';put('issued',Object.assign(x,v,{kind:'cert'}));refresh();toast('সেভ হয়েছে')}});
  redraw()}
 function manualIdForm(x){const isNew=!x;x=Object.assign({kind:'idcard',manual:true},x||{});
- const prev=h('canvas',{style:'width:100%;max-width:'+(ID_PORTRAIT.includes(String(S().idDesign||'1'))?'240px':'420px')+';height:auto;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.1)'});let t=0;
+ const prev=h('canvas',{style:'width:100%;max-width:'+(ID_PORTRAIT.includes(String(S().idCard||'6'))?'240px':'420px')+';height:auto;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.1)'});let t=0;
  const redraw=api=>{clearTimeout(t);t=setTimeout(()=>{const v=api?api.read():x;drawIdCard(prev,Object.assign({},x,v,{manual:true})).catch(()=>{})},250)};
  formDialog({title:isNew?'হাতে লিখে আইডি কার্ড':'আইডি কার্ড — '+(x.nameEn||''),values:x,wide:true,
   fields:[{k:'nameEn',l:'নাম (English)'},{k:'nameAr',l:'নাম (আরবি)'},{k:'sid',l:'আইডি নম্বর'},{k:'mobile',l:'মোবাইল',type:'tel'},{k:'role',l:'পরিচয়',type:'select',opts:[['STUDENT ID','শিক্ষার্থী'],['STAFF ID','শিক্ষক / কর্মী'],['TUTOR ID','টিউটর'],['GUEST','অতিথি']]},{k:'course',l:'কোর্স / পদ'},{k:'valid',l:'মেয়াদ',type:'date'},{k:'photo',l:'ছবি',type:'image'},{node:prev}],
