@@ -1,7 +1,7 @@
 {
- "name": "DOA কোর্স ম্যানেজার",
- "short_name": "DOA ম্যানেজার",
- "description": "Ad-Dirasah Online Academy course manager",
+ "name": "DOA Administration",
+ "short_name": "DOA Admin",
+ "description": "Ad-Dirasah Online Academy administration: academy, websites and projects",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
