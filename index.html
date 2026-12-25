@@ -1058,9 +1058,9 @@ function navCount(k){try{if(k==='dues'){return all('enrollments').filter(e=>e.st
  if(k==='notice'){return all('tickets').filter(t=>['open','progress'].includes(t.status)).length}
  if(k==='finance'){return all('ledger').filter(x=>x.type==='expense'&&x.status==='pending').length}
  if(k==='payroll'){return all('leaves').filter(l=>l.status==='pending').length+all('payroll').filter(r=>r.status==='pending').length}}catch(e){}return 0}
-function buildNav(){const sn=clear($('sideNav'));NAV.forEach(([g,items])=>{if(g)sn.append(h('div',{class:'ngrp',text:g}));items.forEach(([k,ic,t])=>{const c=navCount(k);
+function buildNav(){const sd=$('sideNav').closest('.side'),sy=sd?sd.scrollTop:0;requestAnimationFrame(()=>{if(sd)sd.scrollTop=sy});const sn=clear($('sideNav'));NAV.forEach(([g,items])=>{if(g)sn.append(h('div',{class:'ngrp',text:g}));items.forEach(([k,ic,t])=>{const c=navCount(k);
   sn.append(h('button',{type:'button',class:'nitem','data-v':k,'aria-current':k===curView?'page':null,onclick:()=>go(k)},h('span',{text:t}),c?h('span',{class:'cnt',text:bnd(c)}):null))})});
- bellUpdate();const bn=clear($('bnav'));BNAV.forEach(([k,ic,t])=>bn.append(h('button',{type:'button','aria-current':k===curView?'page':null,onclick:()=>{if(k==='_menu')document.body.classList.add('navopen');else go(k)}},bnIcon(k),h('span',{text:t}))))}
+ if(sd)sd.scrollTop=sy; bellUpdate();const bn=clear($('bnav'));BNAV.forEach(([k,ic,t])=>bn.append(h('button',{type:'button','aria-current':k===curView?'page':null,onclick:()=>{if(k==='_menu')document.body.classList.add('navopen');else go(k)}},bnIcon(k),h('span',{text:t}))))}
 function go(v){if(!VIEWS[v])v='dash';curView=v;document.body.classList.remove('navopen');
  let sec=$('v_'+v);if(!sec){sec=h('section',{class:'view',id:'v_'+v});$('main').append(sec)}
  document.querySelectorAll('#main .view').forEach(s=>s.hidden=s!==sec);$('pageTitle').textContent=NAV_T[v]||'';document.title=(NAV_T[v]||'')+' · DOA Administration';
