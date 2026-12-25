@@ -129,6 +129,7 @@ dialog::backdrop{background:rgba(15,37,64,.45)}
 .ngrp{font-size:11.5px;letter-spacing:.04em;color:#a9b6c7;margin:14px 10px 4px}
 .nitem{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:#e8edf3;text-align:left;padding:9px 12px;border-radius:10px;cursor:pointer;font-weight:500;min-height:40px}
 .nitem .ic{width:22px;text-align:center;font-size:16px;opacity:.9}
+.nitem{padding-left:16px;position:relative}.nitem[aria-current=page]::before{content:'';position:absolute;left:6px;top:9px;bottom:9px;width:3px;border-radius:3px;background:var(--gold2)}
 .nitem:hover{background:rgba(255,255,255,.08)}
 .nitem[aria-current=page]{background:var(--card);color:var(--ink);font-weight:700}
 .nitem .cnt{margin-left:auto;background:var(--gold2);color:var(--ink);border-radius:999px;font-size:11.5px;padding:0 7px;font-weight:700}
@@ -176,7 +177,7 @@ main{padding:20px 22px 60px;max-width:1360px;width:100%;margin:0 auto}
  main{padding:12px 12px 90px}
  .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:22;padding-bottom:env(safe-area-inset-bottom)}
  .bnav button{border:0;background:var(--card);padding:7px 2px 8px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:11.5px;color:var(--sub);cursor:pointer;min-height:56px}
- .bnav button .ic{font-size:19px}
+ .bnav button .ic{font-size:19px;display:flex;height:22px}
  .bnav button[aria-current=page]{color:var(--ink);font-weight:700}
  .bnav button[aria-current=page] .ic{transform:scale(1.1)}
  .kanban{grid-template-columns:repeat(4,minmax(240px,82vw))}
@@ -1046,6 +1047,8 @@ const NAV=[['',[['dash','🏠','ড্যাশবোর্ড']]],
  ['ওয়েবসাইট ও প্রকল্প',[['sites','🌐','ওয়েবসাইট ও প্রকল্প']]],
  ['বিশ্লেষণ ও সিস্টেম',[['hub','🔐','অনলাইন ও কর্মী অ্যাকাউন্ট'],['reports','📈','রিপোর্ট'],['sync','☁','ব্যাকআপ ও অনলাইন'],['log','📜','লগ (কাজের তালিকা)'],['set','⚙','সেটিংস']]]];
 const NAV_T={};NAV.forEach(g=>g[1].forEach(([k,ic,t])=>NAV_T[k]=t));
+const BN_SVG={dash:'<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',students:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/>',pay:'<rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M2.5 10h19M6.5 15h4"/>',classes:'<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8 14l2.5 2.5L16 12"/>',_menu:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
+function bnIcon(k){const s=h('span',{class:'ic'});s.innerHTML='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(BN_SVG[k]||'')+'</svg>';return s}
 const BNAV=[['dash','🏠','হোম'],['students','👥','শিক্ষার্থী'],['pay','💳','পেমেন্ট'],['classes','🗓','হাজিরা'],['_menu','☰','আরও']];
 let curView='dash';
 const VIEWS={};
@@ -1056,8 +1059,8 @@ function navCount(k){try{if(k==='dues'){return all('enrollments').filter(e=>e.st
  if(k==='finance'){return all('ledger').filter(x=>x.type==='expense'&&x.status==='pending').length}
  if(k==='payroll'){return all('leaves').filter(l=>l.status==='pending').length+all('payroll').filter(r=>r.status==='pending').length}}catch(e){}return 0}
 function buildNav(){const sn=clear($('sideNav'));NAV.forEach(([g,items])=>{if(g)sn.append(h('div',{class:'ngrp',text:g}));items.forEach(([k,ic,t])=>{const c=navCount(k);
-  sn.append(h('button',{type:'button',class:'nitem','data-v':k,'aria-current':k===curView?'page':null,onclick:()=>go(k)},h('span',{class:'ic',text:ic}),h('span',{text:t}),c?h('span',{class:'cnt',text:bnd(c)}):null))})});
- bellUpdate();const bn=clear($('bnav'));BNAV.forEach(([k,ic,t])=>bn.append(h('button',{type:'button','aria-current':k===curView?'page':null,onclick:()=>{if(k==='_menu')document.body.classList.add('navopen');else go(k)}},h('span',{class:'ic',text:ic}),h('span',{text:t}))))}
+  sn.append(h('button',{type:'button',class:'nitem','data-v':k,'aria-current':k===curView?'page':null,onclick:()=>go(k)},h('span',{text:t}),c?h('span',{class:'cnt',text:bnd(c)}):null))})});
+ bellUpdate();const bn=clear($('bnav'));BNAV.forEach(([k,ic,t])=>bn.append(h('button',{type:'button','aria-current':k===curView?'page':null,onclick:()=>{if(k==='_menu')document.body.classList.add('navopen');else go(k)}},bnIcon(k),h('span',{text:t}))))}
 function go(v){if(!VIEWS[v])v='dash';curView=v;document.body.classList.remove('navopen');
  let sec=$('v_'+v);if(!sec){sec=h('section',{class:'view',id:'v_'+v});$('main').append(sec)}
  document.querySelectorAll('#main .view').forEach(s=>s.hidden=s!==sec);$('pageTitle').textContent=NAV_T[v]||'';document.title=(NAV_T[v]||'')+' · DOA Administration';
