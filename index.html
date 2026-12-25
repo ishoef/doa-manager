@@ -2966,7 +2966,13 @@ const SITE_COLS=[['courses','কোর্স'],['programs','প্রোগ্�
 const KEY_BN={t:'শিরোনাম',s:'ছোট বর্ণনা',name:'নাম',short:'ছোট নাম',tag:'ট্যাগ',blurb:'বর্ণনা',role:'পদ',bio:'পরিচিতি',langs:'ভাষা',sub:'উপশিরোনাম',d:'বর্ণনা',starts:'কবে শুরু',value:'মান',
  p:'প্রোগ্রাম আইডি',f:'ধরন (live / rec)',m:'মাস',lv:'লেভেল',w:'ছবির আরবি শব্দ',tch:'শিক্ষক আইডি',bdt:'ফি (টাকা)',usd:'ফি (USD)',les:'ক্লাস সংখ্যা',real:'আসল তথ্য (নমুনা লেবেল সরবে)',feat:'হোম পেজে দেখাবে',order:'ক্রম',hidden:'ওয়েবসাইটে লুকানো',
  rate:'ঘণ্টাপ্রতি ফি (USD)',teach:'কী পড়ান (courses / tutor / both)',pc:'রং',ini:'আদ্যক্ষর',cat:'বিভাগ আইডি',fmt:'ধরন (print / ebook / both)',ebdt:'ই-বুক (টাকা)',eusd:'ই-বুক (USD)',pages:'পৃষ্ঠা',goal:'লক্ষ্য (টাকা)',raised:'উঠেছে (টাকা)',donors:'দাতা',ends:'শেষ তারিখ',age:'বয়স [থেকে, পর্যন্ত]',u:'ইউনিট',sched:'ক্লাসের সময়',plans:'পেমেন্ট প্ল্যান',unit:'একক দান',core:'মূল কোর্স',bonus:'বোনাস কোর্স',subjects:'বিষয়',icon:'আইকন',word:'আরবি শব্দ',kc:'রং',ic:'আইকন',bc:'প্রচ্ছদের রং',bk:'দ্বিতীয় রং',ar:'আরবি লেখা',tz:'টাইমজোন',week:'সপ্তাহের সময়'};
-const siteState={site:'',col:'courses',rows:null,err:'',q:''};
+const siteState={site:'',col:'courses',rows:null,err:'',q:'',prev:true,dev:'pc',v:0};
+const SITE_URL='https://ishoef.github.io/doa-website/';
+function sitePreview(){const wrap=h('div',{class:'panel',style:'padding:10px'});const W=siteState.dev==='phone'?390:'100%';
+ wrap.append(h('div',{class:'tbar',style:'margin-bottom:8px'},h('b',{text:'ওয়েবসাইটের প্রিভিউ'}),h('div',{class:'grow'}),btn(siteState.dev==='pc'?'💻 কম্পিউটার ✓':'💻 কম্পিউটার',()=>{siteState.dev='pc';refresh()}),btn(siteState.dev==='phone'?'📱 ফোন ✓':'📱 ফোন',()=>{siteState.dev='phone';refresh()}),btn('↻ রিফ্রেশ',()=>{siteState.v=Date.now();refresh()}),btn('প্রিভিউ লুকান',()=>{siteState.prev=false;refresh()})));
+ if(!navigator.onLine){wrap.append(h('div',{class:'empty',text:'ইন্টারনেট নেই, তাই প্রিভিউ দেখানো যাচ্ছে না।'}));return wrap}
+ const fr=h('iframe',{src:SITE_URL+(siteState.v?'?v='+siteState.v:''),title:'DOA Website',loading:'lazy',style:'display:block;margin:0 auto;border:1px solid var(--line);border-radius:12px;background:#fff;width:'+(W==='100%'?'100%':W+'px')+';max-width:100%;height:'+(siteState.dev==='phone'?720:640)+'px'});
+ wrap.append(fr,h('p',{class:'muted small',style:'margin:6px 0 0',text:'এটা আসল ওয়েবসাইট, যেমন সবাই দেখে। এখানে কোনো কিছু সেভ করলে প্রিভিউ নিজে থেকে রিফ্রেশ হবে।'}));return wrap}
 const isTri=v=>Array.isArray(v)&&v.length===3&&v.every(x=>typeof x==='string');
 function siteStart(col){const s=SITE_START[col];if(!s)return [];if(Array.isArray(s))return s.map(x=>JSON.parse(JSON.stringify(x)));return Object.entries(s).map(([k,v])=>col==='settings'?{id:k,value:v}:Object.assign({id:k},JSON.parse(JSON.stringify(v))))}
 async function siteLoad(){siteState.err='';try{const r=await fetch(HUB.url+'/rest/v1/site_items?select=collection,id,data,sort,published,updated_at',{headers:{apikey:HUB.key,Authorization:'Bearer '+(HS&&HS.access_token||HUB.key)}});if(!r.ok)throw new Error('HTTP '+r.status);siteState.rows=await r.json();DB.meta.siteCache=siteState.rows;persist()}
@@ -2975,8 +2981,8 @@ function siteItems(col){const srv=(siteState.rows||[]).filter(r=>r.collection===
  srv.forEach(r=>{const data=Object.assign({id:r.id},col==='settings'?r.data:r.data);const i=out.findIndex(x=>x.id===r.id);const it={id:r.id,data,start:i>=0,online:true,at:r.updated_at};if(i<0)out.push(it);else out[i]=it});
  return out.sort((a,b)=>(num(a.data.order)||999)-(num(b.data.order)||999))}
 const siteTitle=d=>{const v=d.t||d.name||d.value;return isTri(v)?(v[0]||v[2]):typeof v==='string'||typeof v==='number'?String(v):d.id};
-async function siteWrite(col,id,data){const d=Object.assign({},data);delete d.id;await hubReq('/rest/v1/site_items?on_conflict=collection,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[{collection:col,id,data:d,sort:num(d.order)||0,published:true}]});hubLogQ('site',col,id);await siteLoad()}
-async function siteRevert(col,id){await hubReq('/rest/v1/site_items?collection=eq.'+encodeURIComponent(col)+'&id=eq.'+encodeURIComponent(id),{method:'DELETE'});hubLogQ('site-revert',col,id);await siteLoad()}
+async function siteWrite(col,id,data){const d=Object.assign({},data);delete d.id;await hubReq('/rest/v1/site_items?on_conflict=collection,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:[{collection:col,id,data:d,sort:num(d.order)||0,published:true}]});hubLogQ('site',col,id);await siteLoad();siteState.v=Date.now()}
+async function siteRevert(col,id){await hubReq('/rest/v1/site_items?collection=eq.'+encodeURIComponent(col)+'&id=eq.'+encodeURIComponent(id),{method:'DELETE'});hubLogQ('site-revert',col,id);await siteLoad();siteState.v=Date.now()}
 const siteCanEdit=()=>hubOn()&&HS&&hubRole()==='admin';
 VIEWS.sites=function(root){clear(root);
  if(!siteState.site){const card=(icon,t,s,st,cls,fn)=>h('div',{class:'panel',style:'cursor:'+(fn?'pointer':'default')+';display:flex;gap:14px;align-items:flex-start',onclick:fn||null},h('div',{style:'font-size:30px',text:icon}),h('div',{style:'flex:1'},h('h3',{style:'margin:0 0 4px',text:t}),h('p',{class:'muted',style:'margin:0',text:s}),h('span',{class:'tag '+cls,style:'margin-top:8px;display:inline-block',text:st})));
@@ -2984,13 +2990,14 @@ VIEWS.sites=function(root){clear(root);
    card('🌐','DOA Website','কোর্স, প্রোগ্রাম, শিক্ষক, বই, অনুদান প্রকল্প আর যোগাযোগের তথ্য তিন ভাষায় বদলান। সেভ করলেই ওয়েবসাইটে দেখা যাবে।','যুক্ত আছে','ok',()=>{siteState.site='doa';refresh()}),
    card('🧸','Kidsland','বাচ্চাদের আলাদা ওয়েবসাইট। এটাকে এখান থেকে চালাতে হলে Kidsland সাইটটাকে এই অনলাইন তথ্যভান্ডারের সাথে যুক্ত করতে হবে। সেটা করা হলে এখানে তার কোর্স আর তথ্য বদলাতে পারবেন।','এখনো যুক্ত হয়নি','gold',null),
    card('➕','নতুন ওয়েবসাইট বা প্রকল্প','নতুন কোনো সাইট বা প্রকল্প শুরু করলে বলবেন, সেটাও এখানে যুক্ত করে দেব। কর্মীরা তাদের ভূমিকা অনুযায়ী এখান থেকেই কাজ করবেন।','পরে যোগ হবে','',null));return}
- root.append(h('div',{class:'tbar'},btn('← সব সাইট',()=>{siteState.site='';refresh()}),h('b',{text:'DOA Website'}),h('div',{class:'grow'}),btn('ওয়েবসাইট দেখুন',()=>window.open('https://ishoef.github.io/doa-website/','_blank'))));
+ root.append(h('div',{class:'tbar'},btn('← সব সাইট',()=>{siteState.site='';refresh()}),h('b',{text:'DOA Website'}),h('div',{class:'grow'}),siteState.prev?null:btn('প্রিভিউ দেখান',()=>{siteState.prev=true;refresh()}),btn('নতুন ট্যাবে খুলুন',()=>window.open(SITE_URL,'_blank'))));
+ if(siteState.prev)root.append(sitePreview());
  if(!siteCanEdit())root.append(h('div',{class:'note warn',text:hubOn()&&HS?'ওয়েবসাইট বদলানোর অনুমতি শুধু অ্যাডমিনের। আপনি দেখতে পারবেন, বদলাতে পারবেন না।':'ওয়েবসাইট বদলাতে আগে “অনলাইন ও কর্মী অ্যাকাউন্ট” পাতা থেকে অ্যাডমিন অ্যাকাউন্টে লগইন করুন।'}));
  subTabs(root,SITE_COLS,siteState.col,k=>{siteState.col=k;siteState.q='';refresh()});
  if(siteState.rows==null){root.append(h('p',{class:'muted',text:'লোড হচ্ছে...'}));siteLoad().then(refresh);return}
  if(siteState.err)root.append(h('div',{class:'note warn',text:siteState.err}));
- const col=siteState.col,items=siteItems(col).filter(it=>!siteState.q||JSON.stringify(it.data).toLowerCase().includes(siteState.q.toLowerCase()));
- const q=h('input',{type:'search',placeholder:'খুঁজুন',value:siteState.q});q.addEventListener('input',()=>{siteState.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{refresh();const n=document.querySelector('#main input[type=search]');if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}},300)});
+ const col=siteState.col,items=siteItems(col);
+ const q=h('input',{type:'search',placeholder:'খুঁজুন',value:siteState.q});q.addEventListener('input',()=>{siteState.q=q.value;const t=q.value.toLowerCase();root.querySelectorAll('.tbl tbody tr').forEach(tr=>{tr.hidden=!!t&&!tr.textContent.toLowerCase().includes(t)})});
  root.append(h('div',{class:'tbar'},q,h('div',{class:'grow'}),siteCanEdit()&&col!=='settings'&&col!=='avail'?btn('+ নতুন',()=>siteNew(col),''):null,btn('আবার আনুন',async()=>{siteState.rows=null;refresh()})));
  root.append(table([{t:'নাম',v:it=>h('span',null,h('b',{text:siteTitle(it.data)}),h('div',{class:'muted small',text:it.id}))},
   {t:'অবস্থা',v:it=>h('span',null,it.data.hidden?h('span',{class:'tag bad',text:'লুকানো'}):null,' ',h('span',{class:'tag '+(it.online?'ok':''),text:it.online?'অনলাইনে বদলানো':'নমুনা'}),it.data.real===false||(!it.data.real&&!['settings','avail','book_cats'].includes(col))?h('span',{class:'tag gold',text:'নমুনা লেবেল'}):null)},
