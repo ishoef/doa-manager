@@ -3305,7 +3305,7 @@ function cbPrograms(){try{return (SITE_START.programs||[]).map(p=>{const d=p.dat
 function cbNew(){return {title:'',titleEn:'',p:(cbPrograms()[0]||[''])[0],f:'live',m:4,courseId:'',teacher:'',about:'',mode:'ms',autoQuiz:true,status:'draft',groups:[{id:uid(),title:'',items:[]}]}}
 function cbCounts(r){const a=(r.groups||[]).flatMap(g=>g.items||[]);return {ms:r.mode==='ms'?(r.groups||[]).length:0,cls:a.filter(CB_CLASSY).length,qz:a.filter(x=>x.type==='quiz').length,as:a.filter(x=>x.type==='assign').length,res:a.filter(x=>x.type==='pdf'||x.type==='link').length,qs:a.filter(x=>x.type==='quiz').reduce((s,x)=>s+(x.qs||[]).length,0)}}
 function cbItemLabel(r,x,k){if(x.type==='quiz')return x.title||('কুইজ '+bnd(k||1));if(CB_CLASSY(x))return 'ক্লাস '+bnd(k)+(x.title?': '+x.title:'');return x.title||CB_TYPES[x.type]}
-function cbItemMeta(x){if(x.type==='quiz')return bnd((x.qs||[]).length)+'টি প্রশ্ন · পাস '+bnd(x.pass||60)+'%';if(x.type==='assign')return 'নম্বর '+bnd(x.marks||0)+' · জমা '+bnd(x.due||0)+' দিনে';
+function cbItemMeta(x){if(x.type==='quiz')return bnd((x.qs||[]).filter(q=>q.q).length)+'টি প্রশ্ন · পাস '+bnd(x.pass||60)+'%';if(x.type==='assign')return 'নম্বর '+bnd(x.marks||0)+' · জমা '+bnd(x.due||0)+' দিনে';
  if(x.type==='live')return 'লাইভ'+(x.dur?' · '+bnd(x.dur)+' মিনিট':'')+(x.when?' · '+x.when.replace('T',' '):'');if(x.type==='video')return 'ভিডিও'+(x.dur?' · '+bnd(x.dur)+' মিনিট':'')+(x.free?' · ফ্রি দেখা যাবে':'');
  if(x.type==='link')return (CB_LINKK.find(z=>z[0]===x.kind)||['',''])[1];return x.url?'লিংক দেওয়া আছে':'ফাইল এখনো নেই'}
 function cbSave(r,msg){put('cbuild',r);if(msg)toast(msg)}
@@ -3361,7 +3361,7 @@ function cbStep3(body,r){
   if(r.mode==='ms'){const ti=h('input',{type:'text',value:g.title||'',placeholder:'ধাপ '+bnd(gi+1)+'-এর নাম, যেমন: মারফূ\'আত','aria-label':'ধাপের নাম',style:'font-weight:700'});ti.onchange=()=>{g.title=ti.value.trim();cbSave(r)};
    p.append(h('div',{style:'display:flex;gap:8px;align-items:center;margin-bottom:10px'},h('b',{style:'white-space:nowrap',text:'ধাপ '+bnd(gi+1)}),ti,
     btn('↑',()=>{if(gi>0){[r.groups[gi-1],r.groups[gi]]=[r.groups[gi],r.groups[gi-1]];cbSave(r);refresh()}}),btn('↓',()=>{if(gi<r.groups.length-1){[r.groups[gi+1],r.groups[gi]]=[r.groups[gi],r.groups[gi+1]];cbSave(r);refresh()}}),
-    btn('ধাপ মুছুন',()=>{if(!g.items.length||confirmBox('এই ধাপ আর এর ভেতরের সব মুছবেন?')){r.groups.splice(gi,1);cbSave(r);refresh()}},'bad')))}
+    h('span',{style:'white-space:nowrap'},btn('ধাপ মুছুন',()=>{if(!g.items.length||confirmBox('এই ধাপ আর এর ভেতরের সব মুছবেন?')){r.groups.splice(gi,1);cbSave(r);refresh()}},'bad'))))}
   if(!g.items.length)p.append(h('p',{class:'muted small',text:'এখনো কিছু নেই। নিচের বোতাম দিয়ে ক্লাস, কুইজ বা হোমওয়ার্ক যোগ করুন।'}));
   g.items.forEach((x,i)=>{if(CB_CLASSY(x))k++;const kk=k;const sub=!CB_CLASSY(x);
    p.append(h('div',{style:'display:flex;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:12px;margin:6px 0;background:'+(sub?'var(--surf2)':'var(--card)')+';margin-inline-start:'+(sub?'26px':'0')},
