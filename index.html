@@ -1023,7 +1023,8 @@ let dl=null;if(window.claude&&window.claude.use)window.claude.use('downloads').t
 async function saveFile(blob,filename){
  if(dl){try{await dl.save({filename,data:blob});return 'saved'}catch(e){if(e&&e.code==='declined')return 'declined'}}
  const url=URL.createObjectURL(blob);const a=h('a',{href:url,download:filename});document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);return 'saved'}
-function csvBlob(rows){const esc=v=>{const s=v==null?'':String(v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};return new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})}
+function csvBlob(rows){const _b=csvBlob0(rows);_b._rows=Array.isArray(rows)?rows.filter(r=>Array.isArray(r)&&r.some(v=>v!=null&&String(v).trim()!=='')).length:null;return _b}
+function csvBlob0(rows){const esc=v=>{const s=v==null?'':String(v);return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};return new Blob(['\ufeff'+rows.map(r=>r.map(esc).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'})}
 function readFileText(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsText(f)})}
 function readFileURL(f){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsDataURL(f)})}
 function shrinkImage(dataUrl,maxW,maxH){return new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,maxW/im.width,maxH/im.height);const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/png'))};im.onerror=()=>res('');im.src=dataUrl})}
@@ -1286,7 +1287,7 @@ function bulkAdd(){const fields=[{k:'batchId',l:'কোন ব্যাচে �
 function exportStudents(){const rows=[['Student ID','Name','Name (Bangla)','Name (Arabic)','Father','Father (Arabic)','Mobile','Email','Address','Age','Marital status','Occupation','Batch','Status','Scholarship','Payable','Paid','Due','Exam marks','Certificate no']];
  all('students').forEach(s=>{const en=enrollsOfStudent(s.id);const base=[s.sid,s.nameEn,s.nameBn,s.nameAr,s.fatherEn,s.fatherAr,s.mobile,s.email,s.address,ageOf(s),s.marital?stLabel(MARITAL,s.marital):'',occText(s)];
   if(!en.length)rows.push(base);en.forEach(e=>{const c=feeCalc(e);rows.push(base.concat([batchLabel(get('batches',e.batchId)),EST_BN[e.status]||'',SC_BN[e.sc||'none'],c.payable,c.paid,c.due,e.marks==null?'':e.marks,e.certNo||'']))})});
- saveFile(csvBlob(rows),'DOA_Students_'+today()+'.csv').then(r=>toast(r==='saved'?'ফাইল সেভ হয়েছে':'বাতিল হয়েছে'))}
+ saveFile(csvBlob(rows),'DOA_Students_'+today()+'.csv').then(r=>{if(r!=='empty')toast(r==='saved'?'ফাইল সেভ হয়েছে':'বাতিল হয়েছে')})}
 
 /* ================= payments ================= */
 const payState={batch:'',enr:'',q:'',listBatch:''};
@@ -1614,7 +1615,7 @@ function accRows(){const out=[['Date','Type','Category','Batch','Details','Metho
 function batchRows(){const out=[['Batch','Status','Fee','Students','Payable','Collected','Due','Expenses','Balance']];
  all('batches').sort((a,b)=>(b.level-a.level)||(b.batch-a.batch)).forEach(b=>{const ex=all('ledger').filter(x=>x.type==='expense'&&x.batchId===b.id).reduce((a,x)=>a+num(x.amount),0);const inc=all('ledger').filter(x=>x.type==='income'&&x.batchId===b.id).reduce((a,x)=>a+num(x.amount),0);const paid=sumB(b,'paid');
   out.push([batchLabel(b),ST_BN[b.status]||'',num(b.fee),enrollsOfBatch(b.id).filter(e=>e.status!=='dropped').length,sumB(b,'payable'),paid,sumB(b,'due'),ex,paid+inc-ex])});return out}
-exportStudents=function(){saveFile(csvBlob(studentRows()),'DOA_Students_'+today()+'.csv').then(r=>toast(r==='saved'?'ফাইল সেভ হয়েছে':'বাতিল হয়েছে'))};
+exportStudents=function(){saveFile(csvBlob(studentRows()),'DOA_Students_'+today()+'.csv').then(r=>{if(r!=='empty')toast(r==='saved'?'ফাইল সেভ হয়েছে':'বাতিল হয়েছে')})};
 exportPayments=function(){dlTable(paymentRows(),'DOA_Payments_'+today()+'.csv')};
 
 function stamp(){const d=new Date();return today()+'_'+pad(d.getHours(),2)+pad(d.getMinutes(),2)}
@@ -3634,7 +3635,7 @@ function offerShare(blob,fn){const old=document.getElementById('shareBar');if(ol
   can?h('button',{type:'button',class:'btn gold',style:'flex:none;padding:6px 14px',text:T('শেয়ার করুন'),onclick:async()=>{const r=await shareFile(blob,fn);if(r==='shared')bar.remove()}}):null,
   h('button',{type:'button',class:'btn ghost',style:'flex:none;padding:6px 10px;color:#fff;border-color:rgba(255,255,255,.35);background:transparent',title:T('বন্ধ করুন'),text:'×',onclick:()=>bar.remove()}));
  host.append(bar);offerShare.t=setTimeout(()=>bar.remove(),15000);const dlg=host.tagName==='DIALOG'?host:null;if(dlg){const ttl=document.getElementById('dlgTitle');const done=()=>{bar.remove();mo.disconnect();dlg.removeEventListener('close',done)};const mo=new MutationObserver(done);if(ttl)mo.observe(ttl,{childList:true,characterData:true,subtree:true});dlg.addEventListener('close',done)}}
-saveFile=async function(blob,fn){const r=await _saveFile0(blob,fn);if(r==='saved')offerShare(blob,fn);return r};
+saveFile=async function(blob,fn){if(blob&&blob._rows!=null&&blob._rows<=1){alert(T('নামানোর মতো কোনো তথ্য নেই।')+' '+T('তালিকায় কিছু যোগ হলে তখন নামাতে পারবেন।'));return 'empty'}const r=await _saveFile0(blob,fn);if(r==='saved')offerShare(blob,fn);return r};
 shareOrSave=saveFile;
 
 const TPDF_TITLES={Payments:'পেমেন্ট তালিকা',Accounts:'আয় ও খরচ',Batches:'ব্যাচ সারাংশ',Activity_Log:'কাজের তালিকা (লগ)',Attendance:'হাজিরা',Result:'ফলাফল',Staff_activity:'কর্মীদের কার্যকলাপ',Staff:'শিক্ষক ও কর্মী',Inquiries:'ভর্তি জিজ্ঞাসা',Dues:'বকেয়া তালিকা',Report:'মাসিক রিপোর্ট',Tutor_Statement:'টিউটরের বিবরণী',Tutoring_Programs:'টিউটরিং প্রোগ্রাম',Tutoring_Sessions:'টিউটরিং সেশন',Payroll:'বেতন শিট',Ledger:'অ্যাকাউন্টের লেজার',Students:'শিক্ষার্থী তালিকা'};
@@ -3671,7 +3672,7 @@ function tpdfPreview(rows,fn){const cur=tpdfBuild(rows,fn);if(!cur)return;const 
  const node=h('div',null,h('p',{class:'muted',style:'margin:0 0 10px',text:'মোট '+bnd(cur.n)+' সারি · '+bnd(cur.pages.length)+' পাতা · '+(cur.land?'আড়াআড়ি':'লম্বালম্বি')+' পাতা। ঠিক থাকলে “PDF নামান” চাপুন।'}),wrap);
  infoDialog('প্রিভিউ · '+cur.title,node,[{t:'← ফিরে যান',fn:()=>{tpdfClear();dlTable(rows,fn)}},{t:'PDF নামান',cls:'',fn:async()=>{await tpdfSave()}}],true);
  const d=$('dlg');const off=()=>{tpdfClear();d.removeEventListener('close',off)};d.addEventListener('close',off)}
-function dlTable(rows,fn){const meta=tpdfMeta(fn);const n=Math.max(0,rows.length-1);
+function dlTable(rows,fn){const meta=tpdfMeta(fn);const n=Math.max(0,rows.filter(r=>Array.isArray(r)&&r.some(v=>v!=null&&String(v).trim()!=='')).length-1);if(n<1){alert(T('নামানোর মতো কোনো তথ্য নেই।')+' '+T('তালিকায় কিছু যোগ হলে তখন নামাতে পারবেন।'));return Promise.resolve('empty')}
  const node=h('div',null,h('p',{style:'margin:0 0 6px',text:'কোন ধরনে নামাবেন?'}),
   h('p',{class:'muted small',style:'margin:0',text:'মোট '+bnd(n)+' সারি। Excel (CSV) ফাইল Excel বা Google Sheet-এ খোলে; PDF আগে অ্যাপেই দেখে নিতে পারবেন। ফাইল সরাসরি ডিভাইসের Downloads ফোল্ডারে যাবে, পরে চাইলে শেয়ার করতে পারবেন।'}));
  infoDialog(T('ফাইল নামান')+' · '+meta.title,node,[{t:'Excel (CSV)',fn:async()=>{closeDlg();await saveFile(csvBlob(rows),fn)}},{t:'PDF (প্রিভিউ দেখে)',cls:'',fn:()=>tpdfPreview(rows,fn)}]);
@@ -3717,6 +3718,7 @@ window.confirm=m=>askFrom('confirm',m);window.alert=m=>{askFrom('alert',m)};wind
 (d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({"নিশ্চিত করুন":"Please confirm","জেনে রাখুন":"Note","তথ্য দিন":"Enter details","হ্যাঁ":"Yes","না":"No","ঠিক আছে":"OK","আবার চাপুন":"Please press it again"});
 
 (d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({"নাম নেই":"No name","— কর্মী বেছে নিন —":"— Choose staff —","কাকে (জরুরি)":"To whom (required)","কর্মী (জরুরি)":"Staff (required)","কার নামে অগ্রিম, সেটা বেছে নিন।":"Choose who the advance is for.","কোন কর্মীর বেতন, সেটা বেছে নিন।":"Choose whose salary this is.","অগ্রিম বেতন — এডিট":"Advance salary — edit","অগ্রিম ঠিক করা হয়েছে":"Advance updated"});
+(d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({"তালিকায় কিছু যোগ হলে তখন নামাতে পারবেন।":"You can download it once the list has something in it."});
 /* ================= start ================= */
 (async function init(){
  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
