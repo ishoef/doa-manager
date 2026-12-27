@@ -273,6 +273,12 @@ html[data-theme=dark] #certCv{background:#f3f0e9}
 #rc.lang-bn .bot span:last-child{font:500 12.5px 'Hind Siliguri',sans-serif}
 </style>
 <script>try{if(localStorage.getItem('doa_theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
+<style id="meCss">.meHead{display:flex;flex-direction:column;gap:12px}.meHead>h3{margin:0}.meHead .mePick{order:9;border-top:1px solid var(--line);padding-top:12px;max-width:420px}.meHead .mePick select{width:100%}
+.meId{display:flex;gap:14px;align-items:center;min-width:0}.meAv{width:56px;height:56px;border-radius:50%;background:#153151;color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700;flex:none}
+.meNm{min-width:0}.meName{font-size:19px;font-weight:700;overflow-wrap:anywhere}.meSub{display:flex;flex-wrap:wrap;gap:2px 10px;overflow-wrap:anywhere}.meSub span+span::before{content:'·';margin-inline-end:10px}
+.meKv{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}.meKvI{background:var(--surf2,rgba(0,0,0,.03));border-radius:10px;padding:8px 10px;min-width:0}.meKvI b{display:block;overflow-wrap:anywhere}
+@media(max-width:640px){.meAv{width:46px;height:46px;font-size:19px}.meName{font-size:17px}.meKv{grid-template-columns:1fr 1fr}.meHead .mePick{max-width:none}}
+@media(max-width:380px){.meKv{grid-template-columns:1fr}}</style>
 </head>
 <body>
 <div class="shell">
@@ -3878,11 +3884,11 @@ VIEWS.me=function(root){clear(root);
  const q=n=>{const d=new Date();d.setDate(d.getDate()-n);return actDay(d.toISOString())};
  const mStart=o=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-o);return actDay(d.toISOString())};const mEnd=o=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-o+1);d.setDate(0);return actDay(d.toISOString())};
  const setR=(f,t)=>{st.from=f;st.to=t;st.data=null;refresh()};
- const head=h('div',{class:'panel'});const out=h('div');
+ const head=h('div',{class:'panel meHead'});const out=h('div');
  if(!admin)root.append(workBar());
  root.append(head);
  if(admin){const sel=h('select');sel.append(h('option',{value:'',text:T('নিজের প্রোফাইল')}));(st.acc||[]).filter(a=>a.id!==myId&&a.role&&a.role!=='student').forEach(a=>sel.append(h('option',{value:a.id,text:(a.full_name||a.email)+' · '+(ROLE_BN[a.role]||a.role)})));sel.value=self?'':uid;
-  sel.onchange=()=>{st.uid=sel.value||null;st.data=null;refresh()};head.append(h('div',{style:'float:inline-end;min-width:220px'},h('label',{class:'l',text:'অন্য কর্মীর প্রোফাইল দেখুন'}),sel))}
+  sel.onchange=()=>{st.uid=sel.value||null;st.data=null;refresh()};head.append(h('div',{class:'mePick'},h('label',{class:'l',text:'অন্য কর্মীর প্রোফাইল দেখুন'}),sel))}
  const fi=h('input',{type:'date',value:st.from}),ti=h('input',{type:'date',value:st.to});fi.addEventListener('change',()=>setR(fi.value||st.from,st.to));ti.addEventListener('change',()=>setR(st.from,ti.value||st.to));
  root.append(h('div',{class:'tbar panel',style:'padding:10px;flex-wrap:wrap'},h('div',null,h('label',{text:'শুরু'}),fi),h('div',null,h('label',{text:'শেষ'}),ti),
   h('div',{class:'btns',style:'align-self:flex-end'},btn('আজ',()=>setR(today(),today()),'ghost'),btn('৭ দিন',()=>setR(q(6),today()),'ghost'),btn('এই মাস',()=>setR(mStart(0),today()),'ghost'),btn('গত মাস',()=>setR(mStart(1),mEnd(1)),'ghost'),btn('↻',()=>{st.data=null;st.acc=null;refresh()},'ghost'))),out);
@@ -3890,9 +3896,9 @@ VIEWS.me=function(root){clear(root);
   const sf=a.staff_id?get('staff',a.staff_id):null;const ps=self?(Date.now()-actLastInput>PRES_IDLE?'idle':'on'):presState(pres);
   [...head.childNodes].forEach(c=>{if(!(c.nodeType===1&&c.querySelector('select')))c.remove()});
   head.append(h('h3',{style:'margin-top:0',text:self?'আমার প্রোফাইল':'কর্মীর প্রোফাইল'}),
-   h('div',{style:'display:flex;gap:14px;align-items:center;margin-bottom:10px'},h('div',{style:'width:56px;height:56px;border-radius:50%;background:var(--navy,#153151);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:700;flex:none',text:String(a.full_name||a.email||'?').trim().charAt(0).toUpperCase()}),
-    h('div',null,h('div',{style:'font-size:19px;font-weight:700',text:a.full_name||a.email||''}),h('div',{class:'muted',text:(ROLE_BN[a.role]||a.role||'')+' · '+(a.email||'')}))),
-   h('div',{class:'kv2'},...[['এখনকার অবস্থা',T(PRES_DOT[ps][1])],['শেষ লগইন',a.last_sign_in?relTime(a.last_sign_in):'—'],['যুক্ত কর্মী-প্রোফাইল',sf?sf.name:T('কোনোটার সাথে যুক্ত নয়')]].concat(sf&&sf.role?[['পদবি',sf.role]]:[]).concat(sf&&sf.joined?[['যোগদান',fmtDate(sf.joined)]]:[]).map(([k,v])=>h('div',null,h('span',{class:'muted small',text:k}),h('b',{style:'display:block',text:v})))),
+   h('div',{class:'meId'},h('div',{class:'meAv',text:String(a.full_name||a.email||'?').trim().charAt(0).toUpperCase()}),
+    h('div',{class:'meNm'},h('div',{class:'meName',text:a.full_name||a.email||''}),h('div',{class:'muted meSub'},h('span',{text:ROLE_BN[a.role]||a.role||''}),a.email?h('span',{text:a.email}):''))),
+   h('div',{class:'meKv'},...[['এখনকার অবস্থা',T(PRES_DOT[ps][1])],['শেষ লগইন',a.last_sign_in?relTime(a.last_sign_in):'—'],['যুক্ত কর্মী-প্রোফাইল',sf?sf.name:T('কোনোটার সাথে যুক্ত নয়')]].concat(sf&&sf.role?[['পদবি',sf.role]]:[]).concat(sf&&sf.joined?[['যোগদান',fmtDate(sf.joined)]]:[]).map(([k,v])=>h('div',{class:'meKvI'},h('span',{class:'muted small',text:k}),h('b',{text:v})))),
    ...(!admin?[h('p',{class:'muted small',style:'margin-bottom:0',text:'এখানে শুধু আপনার নিজের কাজ দেখায়। অন্য কারও কাজ দেখা যায় না।'})]:[]))};
  const render=()=>{clear(out);const logs=(st.data||[]).filter(l=>l.user_id===uid);const c=actCompute(logs)[uid]||{days:[],logs:[]};
   const work=c.days.reduce((s,d)=>s+d.work,0),wd=c.days.filter(d=>d.work>0).length,ch=c.days.reduce((s,d)=>s+d.changes,0),lg=logs.filter(l=>l.kind==='login').length,open=c.days.some(d=>d.open);
