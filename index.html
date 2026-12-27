@@ -3624,7 +3624,7 @@ function offerShare(blob,fn){const old=document.getElementById('shareBar');if(ol
   h('span',{style:'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap',title:fn,text:T('ডিভাইসে সেভ হয়েছে')+' ✓ '+fn}),
   can?h('button',{type:'button',class:'btn gold',style:'flex:none;padding:6px 14px',text:T('শেয়ার করুন'),onclick:async()=>{const r=await shareFile(blob,fn);if(r==='shared')bar.remove()}}):null,
   h('button',{type:'button',class:'btn ghost',style:'flex:none;padding:6px 10px;color:#fff;border-color:rgba(255,255,255,.35);background:transparent',title:T('বন্ধ করুন'),text:'×',onclick:()=>bar.remove()}));
- host.append(bar);offerShare.t=setTimeout(()=>bar.remove(),20000)}
+ host.append(bar);offerShare.t=setTimeout(()=>bar.remove(),15000);const dlg=host.tagName==='DIALOG'?host:null;if(dlg){const ttl=document.getElementById('dlgTitle');const done=()=>{bar.remove();mo.disconnect();dlg.removeEventListener('close',done)};const mo=new MutationObserver(done);if(ttl)mo.observe(ttl,{childList:true,characterData:true,subtree:true});dlg.addEventListener('close',done)}}
 saveFile=async function(blob,fn){const r=await _saveFile0(blob,fn);if(r==='saved')offerShare(blob,fn);return r};
 shareOrSave=saveFile;
 
