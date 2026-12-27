@@ -1636,7 +1636,7 @@ function mergeData(data){let ch=0;
  return ch}
 async function restoreFile(file,replace){let o;try{o=JSON.parse(await readFileText(file))}catch(e){alert('ফাইলটা পড়া গেল না। এটা কি এই অ্যাপের ব্যাকআপ (.json) ফাইল?');return}
  const data=o&&o.fromSheet?o.data:o;if(!data||typeof data!=='object'||!COLS.some(c=>Array.isArray(data[c]))){alert('এটা এই অ্যাপের ব্যাকআপ ফাইল মনে হচ্ছে না।');return}
- if(replace){if(!confirmBox('এই কম্পিউটারের সব ডেটা মুছে ব্যাকআপ ফাইলের ডেটা বসবে। নিশ্চিত?'))return;const keep={};LOCAL_KEYS.forEach(k=>keep[k]=DB.settings[k]);
+ if(replace){if(!(await askBox('এই কম্পিউটারের সব ডেটা মুছে ব্যাকআপ ফাইলের ডেটা বসবে। নিশ্চিত?')))return;const keep={};LOCAL_KEYS.forEach(k=>keep[k]=DB.settings[k]);
   COLS.forEach(c=>DB[c]=Array.isArray(data[c])?data[c].filter(r=>r&&r.id):[]);let s=data.settings;if(Array.isArray(s))s=s[0];DB.settings=Object.assign(defaultSettings(),DB.settings&&{logo:DB.settings.logo,sig:DB.settings.sig,certLogo:DB.settings.certLogo},s||{},keep)}
  else mergeData(data);
  DB.meta.changedSinceBackup=true;await persist();bkStatus();refresh();toast(replace?'ব্যাকআপ থেকে সব ফেরত এসেছে':'ব্যাকআপের সাথে মিলিয়ে নেওয়া হয়েছে')}
@@ -2795,7 +2795,7 @@ function donForm(d){const isNew=!d;d=Object.assign({no:rcUni()?nextUniRc():nextN
   {k:'amount',l:'টাকা',type:'number'},{k:'date',l:'তারিখ',type:'date'},{k:'campaignId',l:'ক্যাম্পেইন / ফান্ড',type:'select',opts:()=>[['','সাধারণ অনুদান']].concat(all('campaigns').map(c=>[c.id,c.name]))},{k:'category',l:'ধরন',type:'select',opts:[['sadaqah','সাদাকা'],['zakat','যাকাত'],['general','সাধারণ'],['scholarship','স্কলারশিপ'],['other','অন্যান্য']]},
   {k:'method',l:'মাধ্যম',type:'select',opts:methodOpts},{k:'trx',l:'ট্রানজেকশন আইডি'},{k:'recurring',l:'নিয়মিত (মাসিক) দাতা',type:'check'},{k:'no',l:'রসিদ নং'},{k:'note',l:'নোট',full:true}],
   extraBtns:isNew?[]:[{t:'মুছুন',cls:'bad',fn:()=>{alert('অনুদানের হিসাব মোছা যায় না। ভুল হলে তালিকা থেকে “সমন্বয়/ফেরত” দিন।')}}],
-  onSave:v=>{if(!(num(v.amount)>0))return 'টাকা লিখুন।';if(!v.anon&&!v.donor)return 'দাতার নাম লিখুন বা বেনামী টিক দিন।';v.no=(v.no||'').trim();if(!v.no)return 'রসিদ নম্বর দিন।';if(rcTaken(v.no,d.id))return 'এই রসিদ নম্বর আগেই ব্যবহার হয়েছে।';rcUsed(v.no);v.amount=num(v.amount);const r=put('donations',Object.assign(d,v));refresh();toast('অনুদান সেভ হয়েছে');if(isNew)setTimeout(()=>{if(confirmBox('রসিদ বানাবেন?'))donReceipt(r)},50)}})}
+  onSave:v=>{if(!(num(v.amount)>0))return 'টাকা লিখুন।';if(!v.anon&&!v.donor)return 'দাতার নাম লিখুন বা বেনামী টিক দিন।';v.no=(v.no||'').trim();if(!v.no)return 'রসিদ নম্বর দিন।';if(rcTaken(v.no,d.id))return 'এই রসিদ নম্বর আগেই ব্যবহার হয়েছে।';rcUsed(v.no);v.amount=num(v.amount);const r=put('donations',Object.assign(d,v));refresh();toast('অনুদান সেভ হয়েছে');if(isNew)setTimeout(async()=>{if(await askBox('রসিদ বানাবেন?'))donReceipt(r)},50)}})}
 async function donReceipt(d){const P=S().p||'#153151',A=S().a||'#94815f';const c=get('campaigns',d.campaignId);
  const box=h('div',{class:'lightdoc',style:'position:fixed;left:-9999px;top:0;width:794px;background:#fff;color:#153151;font:15px/1.6 "Hind Siliguri",sans-serif'});
  box.append(h('div',{style:'background:'+P+';color:#fff;padding:22px 40px;display:flex;gap:16px;align-items:center'},h('img',{src:S().certLogo||ASSET.certLogo,style:'height:56px;background:#fff;border-radius:10px;padding:4px'}),h('div',null,h('div',{style:'font:800 22px "Anek Bangla"',text:S().academyBn||''}),h('div',{style:'color:#e2d6bd',text:'অনুদানের রসিদ · DONATION RECEIPT'}))),h('div',{style:'height:4px;background:'+A}),
@@ -3670,6 +3670,42 @@ function dlTable(rows,fn){const meta=tpdfMeta(fn);const n=Math.max(0,rows.length
 function stuDlChoice(){infoDialog(T('ফাইল নামান')+' · শিক্ষার্থী তালিকা',h('p',{class:'muted',style:'margin:0',text:'Excel-এ সব তথ্য একসাথে আসবে। PDF-এ ব্যাচ, কোর্স আর কোন কোন তথ্য থাকবে বেছে নিয়ে আগে দেখে নিতে পারবেন।'}),
  [{t:'Excel (CSV)',fn:()=>{closeDlg();exportStudents()}},{t:'PDF বানান',cls:'',fn:()=>studentPdfDialog()}])}
 (d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({"ডাউনলোড":"Download","ডাউনলোড (Excel / PDF)":"Download (Excel / PDF)","Excel বা PDF-এ নামান":"Download as Excel or PDF","ফাইল নামান":"Download file","কোন ধরনে নামাবেন?":"Which format?","Excel (CSV)":"Excel (CSV)","PDF (প্রিভিউ দেখে)":"PDF (with preview)","PDF বানান":"Make PDF","ডিভাইসে সেভ হয়েছে":"Saved on this device","শেয়ার করুন":"Share","← ফিরে যান":"← Back","নামানোর মতো কোনো তথ্য নেই।":"There is nothing to download.","সারি":"rows","পেমেন্ট তালিকা":"Payment list","ব্যাচ সারাংশ":"Batch summary","কাজের তালিকা (লগ)":"Activity log","বকেয়া তালিকা":"Dues list","মাসিক রিপোর্ট":"Monthly report","টিউটরের বিবরণী":"Tutor statement","টিউটরিং প্রোগ্রাম":"Tutoring programs","টিউটরিং সেশন":"Tutoring sessions","বেতন শিট":"Salary sheet","অ্যাকাউন্টের লেজার":"Account ledger","পুরো রিপোর্ট ডাউনলোড":"Download full report","সেশন ডাউনলোড":"Download sessions","প্রোগ্রাম ডাউনলোড":"Download programs","তালিকা ডাউনলোড":"Download list"});
+
+/* ================= in-app confirm / message / question box (replaces the browser's own popups) ================= */
+const _nConfirm=window.confirm.bind(window),_nPrompt=window.prompt.bind(window);
+const ASK={answers:new Map(),replaying:false,opened:false};
+function askEl(){let d=document.getElementById('askDlg');if(!d){d=h('dialog',{id:'askDlg',style:'max-width:min(470px,94vw)'});document.body.append(d)}return d}
+function askIsBad(msg){return /মুছ|মুছে|বাতিল|লগআউট|লক খুল|ফেরানো যাবে না|delete|remove|sign out/i.test(msg)}
+function askShow({kind,msg,def,onDone}){const d=askEl();clear(d);msg=String(msg==null?'':msg);let tmsg=msg;try{tmsg=T(msg)}catch(e){}
+ const bad=kind==='confirm'&&askIsBad(msg);let done=false;
+ const finish=(ok,val)=>{if(done)return;done=true;if(d.open)d.close();if(onDone)onDone(ok,val)};
+ const inp=kind==='prompt'?h('input',{type:'text',class:'',style:'width:100%;margin-top:8px;box-sizing:border-box',value:def==null?'':String(def),onkeydown:e=>{if(e.key==='Enter'){e.preventDefault();finish(true,inp.value)}}}):null;
+ const title=kind==='alert'?'জেনে রাখুন':kind==='prompt'?'তথ্য দিন':'নিশ্চিত করুন';
+ const icon=h('div',{style:'flex:none;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:700;background:'+(bad?'var(--badl,#f6dcd8)':'var(--line,#e6e1d6)')+';color:'+(bad?'var(--bad,#b3261e)':'var(--navy,#153151)'),text:kind==='alert'?'i':bad?'!':'?'});
+ const text=h('div',{style:'flex:1;min-width:0'},tmsg.split('\n').map(l=>l.trim()?h('p',{style:'margin:0 0 6px;line-height:1.6;word-break:break-word',text:l}):h('div',{style:'height:4px'})),inp);
+ const no=h('button',{type:'button',class:'btn ghost',text:T(kind==='prompt'?'বাতিল':'না'),onclick:()=>finish(false)});
+ const yes=h('button',{type:'button',class:'btn'+(bad?' bad':''),style:bad?'background:var(--bad,#b3261e);color:#fff;border-color:var(--bad,#b3261e)':'',text:T(kind==='alert'?'ঠিক আছে':kind==='prompt'?'ঠিক আছে':'হ্যাঁ'),onclick:()=>finish(true,inp?inp.value:undefined)});
+ d.append(h('div',{class:'dh'},h('h3',{text:T(title)}),h('button',{type:'button','aria-label':T('বন্ধ করুন'),text:'×',onclick:()=>finish(false)})),
+  h('div',{class:'db',style:'display:flex;gap:14px;align-items:flex-start'},icon,text),
+  h('div',{class:'df',style:'display:flex;gap:8px;justify-content:flex-end'},kind==='alert'?null:no,yes));
+ d.oncancel=e=>{e.preventDefault();finish(false)};
+ if(!d.open)d.showModal();setTimeout(()=>{(inp||(bad?no:yes)).focus();if(inp)inp.select()},30)}
+function askFrom(kind,msg,def){msg=String(msg==null?'':msg);const key=kind+'\u0001'+msg;
+ if(kind!=='alert'&&ASK.answers.has(key))return ASK.answers.get(key);
+ if(kind==='alert'){askShow({kind,msg});return}
+ const e=window.event;const tgt=e&&(e.type==='click'||e.type==='change')&&e.target&&e.target.nodeType===1?e.target:null;
+ if(!tgt){if(kind==='prompt'&&def!=null){askShow({kind,msg,def});return null}return kind==='confirm'?_nConfirm(msg):_nPrompt(msg,def==null?'':def)}
+ const type=e.type;ASK.opened=true;
+ askShow({kind,msg,def,onDone:(ok,val)=>{if(!ok){ASK.answers.clear();return}
+  ASK.answers.set(key,kind==='prompt'?val:true);
+  if(!tgt.isConnected){ASK.answers.clear();toast(T('আবার চাপুন'));return}
+  ASK.opened=false;ASK.replaying=true;
+  try{tgt.dispatchEvent(type==='click'?new MouseEvent('click',{bubbles:true,cancelable:true,view:window}):new Event(type,{bubbles:true}))}finally{ASK.replaying=false}
+  if(!ASK.opened)setTimeout(()=>{if(!ASK.opened)ASK.answers.clear()},0)}});
+ return kind==='confirm'?false:null}
+function askBox(msg){return new Promise(res=>askShow({kind:'confirm',msg,onDone:ok=>res(!!ok)}))}
+window.confirm=m=>askFrom('confirm',m);window.alert=m=>{askFrom('alert',m)};window.prompt=(m,d)=>askFrom('prompt',m,d);
+(d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({"নিশ্চিত করুন":"Please confirm","জেনে রাখুন":"Note","তথ্য দিন":"Enter details","হ্যাঁ":"Yes","না":"No","ঠিক আছে":"OK","আবার চাপুন":"Please press it again"});
 
 /* ================= start ================= */
 (async function init(){
