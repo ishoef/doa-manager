@@ -1,4 +1,4 @@
-const CACHE='doa-cms-4f0d6a9222';
+const CACHE='doa-cms-d0624a2ec0';
 const FILES=['./','index.html','manifest.webmanifest','app-icon3-48.png','app-icon3-192.png','app-icon3-512.png','app-icon3-maskable-192.png','app-icon3-maskable-512.png','apple-touch-icon3.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
