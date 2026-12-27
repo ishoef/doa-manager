@@ -814,6 +814,7 @@ function trPh(v){let m=v.match(/^যেমন:\s*(.*)$/);if(m){const r=HAS_BN.te
 (d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({"বাংলায় লিখুন": "Write in Bangla", "যেমন: অনুশীলনীর PDF": "e.g. Exercise PDF"});
 (d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({"যেমন: কোর্সের হোয়াটসঅ্যাপ গ্রুপ": "e.g. Course WhatsApp group", "যেমন: প্রথম ধাপের হোমওয়ার্ক": "e.g. Homework for the first milestone", "ধাপের নাম": "Milestone name", "সঠিক উত্তর": "Correct answer"});
 (d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({"যেমন: বেসিক টু এডভ্যান্স আরবি ভাষা শিক্ষা কোর্স": "e.g. Basic to Advanced Arabic Language Course", "ডার্ক / লাইট মোড": "Dark / light mode", "লাইট মোড": "Light mode", "ডার্ক মোড": "Dark mode"});
+(d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({"লগআউট করেছে":"Signed out","শুধু লগইন ও লগআউট":"Sign-ins and sign-outs only","শুধু লগআউট":"Sign-outs only"});
 const NO_TR_A='script,style,#rc,[data-notr]';
 function trAttrs(el){for(const a of ['placeholder','title','aria-label']){const v=el.getAttribute(a);if(v&&HAS_BN.test(v)){let t=T(v);if(t===v&&a==='placeholder'&&LANG==='en')t=trPh(v);if(t!==v)el.setAttribute(a,t)}}}
 function trTree(n){if(LANG!=='en'||!n)return;
@@ -3106,6 +3107,7 @@ async function hubSignIn(email,pw){await hubAuth({email,password:pw},'password')
 function hubSignedOut(msg){HS=null;hubLS('session',null);if(hubOn())hubLoginScreen(msg)}
 async function hubSignOut(){if(!confirmBox(T('এই ডিভাইস থেকে লগআউট করবেন?')+(hubRole()!=='admin'?'\n'+T('নিরাপত্তার জন্য এই ডিভাইসের সব তথ্য মুছে যাবে, আবার লগইন করলে অনলাইন থেকে ফিরে আসবে।'):'')))return;
  if(Object.keys(DB.meta.hubDirty||{}).length){await hubSync({quiet:true})}
+ try{if(typeof actPost==='function')await actPost('logout','',actDev());if(typeof presGone==='function')presGone()}catch(e){}
  try{await fetch(HUB.url+'/auth/v1/logout',{method:'POST',headers:{apikey:HUB.key,Authorization:'Bearer '+HS.access_token}})}catch(e){}
  if(hubRole()!=='admin'){const keep={};HUB_SKIP_SET.forEach(k=>keep[k]=DB.settings[k]);DB=emptyDB();Object.assign(DB.settings,keep);hubLS('user',null)}
  HS=null;HME=null;hubLS('session',null);hubLS('me',null);await persist();hubLoginScreen()}
@@ -3550,7 +3552,7 @@ function studentPdfDialog(){const st=spdfState;
 (()=>{const o=VIEWS.students;VIEWS.students=function(root){o(root);const b=[...root.querySelectorAll('button')].find(x=>x.textContent==='CSV (Excel) নামান');if(b)b.after(h('button',{type:'button',class:'btn ghost',text:'PDF নামান',onclick:studentPdfDialog}))}})();
 
 /* ================= staff activity and working hours (admin page reads hub_log online) ================= */
-const ACT_KIND={login:'লগইন করেছে',open:'অ্যাপ খুলেছে',seen:'সক্রিয় ছিল','work-start':'কাজ শুরু','work-end':'কাজ শেষ',save:'যোগ / বদল',delete:'মুছেছে',site:'ওয়েবসাইট বদল','site-revert':'ওয়েবসাইট নমুনায় ফেরানো',pdf:'PDF নামিয়েছে'};
+const ACT_KIND={login:'লগইন করেছে',logout:'লগআউট করেছে',open:'অ্যাপ খুলেছে',seen:'সক্রিয় ছিল','work-start':'কাজ শুরু','work-end':'কাজ শেষ',save:'যোগ / বদল',delete:'মুছেছে',site:'ওয়েবসাইট বদল','site-revert':'ওয়েবসাইট নমুনায় ফেরানো',pdf:'PDF নামিয়েছে'};
 const ACT_CHANGE=['save','delete','site','site-revert'];
 function actColName(c){if(!c)return '';const m={students:'শিক্ষার্থী',enrollments:'ভর্তি',payments:'পেমেন্ট',ledger:'আয় / খরচ',batches:'ব্যাচ',courses:'কোর্স',classes:'ক্লাস ও হাজিরা',exams:'পরীক্ষা',staff:'শিক্ষক ও কর্মী',leads:'ভর্তি জিজ্ঞাসা',payroll:'বেতন',leaves:'ছুটি',donations:'অনুদান',campaigns:'ফান্ড',transfers:'ট্রান্সফার',notices:'নোটিশ',tickets:'সাপোর্ট',issued:'হাতে বানানো কার্ড / সার্টিফিকেট',partners:'অংশীদার',pdist:'অংশীদারের টাকা',cbuild:'কোর্স বিল্ডার',settings:'সেটিংস',tsubjects:'টিউটরিং বিষয়',treqs:'টিউটর অনুরোধ',tprogs:'প্রাইভেট প্রোগ্রাম',tsessions:'প্রাইভেট সেশন',tprogress:'অগ্রগতি রিপোর্ট',tfeedback:'মতামত'};return m[c]||(NAV_T[c]||c)}
 const actDev=()=>{const u=navigator.userAgent||'';const os=/Android/i.test(u)?'Android ফোন':/iPhone|iPad/i.test(u)?'iPhone / iPad':/Windows/i.test(u)?'Windows কম্পিউটার':/Mac/i.test(u)?'Mac':/Linux/i.test(u)?'Linux':'অন্য ডিভাইস';let app=false;try{app=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches}catch(e){}return os+(app?' · ইনস্টল করা অ্যাপ':' · ব্রাউজার')};
@@ -3600,7 +3602,7 @@ VIEWS.activity=function(root){clear(root);
  const q=n=>{const d=new Date();d.setDate(d.getDate()-n);return actDay(d.toISOString())};
  const mStart=o=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-o);return actDay(d.toISOString())};const mEnd=o=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-o+1);d.setDate(0);return actDay(d.toISOString())};
  fi.addEventListener('change',()=>setR(fi.value||st.from,st.to));ti.addEventListener('change',()=>setR(st.from,ti.value||st.to));
- const us=h('select');const ks=h('select');[['','সব ধরনের কাজ'],['_change','শুধু যোগ / বদল / মোছা'],['_work','শুধু কাজ শুরু / শেষ'],['login','শুধু লগইন']].forEach(([v,t])=>ks.append(h('option',{value:v,text:t})));ks.value=st.kind;ks.addEventListener('change',()=>{st.kind=ks.value;refresh()});
+ const us=h('select');const ks=h('select');[['','সব ধরনের কাজ'],['_change','শুধু যোগ / বদল / মোছা'],['_work','শুধু কাজ শুরু / শেষ'],['login','শুধু লগইন'],['logout','শুধু লগআউট']].forEach(([v,t])=>ks.append(h('option',{value:v,text:t})));ks.value=st.kind;ks.addEventListener('change',()=>{st.kind=ks.value;refresh()});
  root.append(h('div',{class:'tbar panel',style:'padding:10px;flex-wrap:wrap'},h('div',null,h('label',{text:'শুরু'}),fi),h('div',null,h('label',{text:'শেষ'}),ti),
   h('div',{class:'btns',style:'align-self:flex-end'},btn('আজ',()=>setR(today(),today()),'ghost'),btn('৭ দিন',()=>setR(q(6),today()),'ghost'),btn('এই মাস',()=>setR(mStart(0),today()),'ghost'),btn('গত মাস',()=>setR(mStart(1),mEnd(1)),'ghost'),btn('↻',()=>{st.data=null;st.acc=null;refresh()},'ghost')),
   h('div',{style:'flex:0 1 240px'},h('label',{text:'কর্মী'}),us)));
