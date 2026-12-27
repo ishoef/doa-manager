@@ -3639,7 +3639,7 @@ function tpdfClear(){if(tpdfCur){tpdfCur.pages.forEach(p=>p.box.remove());tpdfCu
 function tpdfBuild(rows,fn){const head=(rows[0]||[]).map(x=>x==null?'':String(x));const data=rows.slice(1);
  if(!data.length){alert(T('নামানোর মতো কোনো তথ্য নেই।'));return null}
  tpdfClear();const meta=tpdfMeta(fn);const n=head.length;const land=n>6;const small=n>10;
- const isNum=head.map((_,c)=>{let any=false;for(const r of data){const v=r[c];if(v==null||v==='')continue;any=true;if(!/^-?\d+(\.\d+)?$/.test(String(v).trim()))return false}return any});
+ const isNum=head.map((t,c)=>{if(/mobile|phone|whatsapp|\bid\b|no\.?$|receipt|trx|year|month|date|time/i.test(t))return false;let any=false;for(const r of data){const v=r[c];if(v==null||v==='')continue;any=true;if(!/^-?(0|[1-9]\d{0,8})(\.\d+)?$/.test(String(v).trim()))return false}return any});
  const fmt=(v,c)=>{if(v==null)return '';const s=String(v);return isNum[c]&&Math.abs(Number(s))>=1000?Number(s).toLocaleString('en-IN'):s};
  const P=S().p||'#153151';const pad=small?'4px 5px':'5px 7px';const fs=small?'10.5px':'12px';
  const sub=[meta.sub,T('মোট')+' '+bnd(data.length)+' '+T('সারি')].filter(Boolean).join(' · ');
