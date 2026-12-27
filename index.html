@@ -816,7 +816,7 @@ function trTree(n){if(LANG!=='en'||!n)return;
  const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT);let x;const list=[];while((x=w.nextNode()))list.push(x);list.forEach(trTree)}
 if(LANG==='en'){document.documentElement.lang='en';
  new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData')trTree(m.target);else if(m.type==='attributes'){if(!m.target.closest(NO_TR_A))trAttrs(m.target)}else m.addedNodes.forEach(trTree)}}).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label']});
- document.addEventListener('DOMContentLoaded',()=>trTree(document.body));if(document.body)trTree(document.body);
+ document.addEventListener('DOMContentLoaded',()=>{trTree(document.body);const tb=document.getElementById('themeBtn');if(tb)tb.setAttribute('aria-label','Dark / light mode')});if(document.body)trTree(document.body);
  const _a=window.alert.bind(window),_c=window.confirm.bind(window),_p=window.prompt.bind(window);
  window.alert=m=>_a(T(String(m)));window.confirm=m=>_c(T(String(m)));window.prompt=(m,d)=>_p(T(String(m)),d)}
 function setLang(l){try{localStorage.setItem('doa_ui_lang',l)}catch(e){}location.reload()}
