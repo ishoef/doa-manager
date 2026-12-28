@@ -262,7 +262,7 @@ html[data-theme=dark] #certCv{background:#f3f0e9}
 /* ===== private tutoring page (Dec 29) ===== */
 @keyframes tuIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .tuFade{animation:tuIn .24s ease-out both}
-.tuHero{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 20px;margin-bottom:14px;border-radius:18px;color:#fff;background:linear-gradient(135deg,#153151 0%,#22476f 60%,#94815f 140%);box-shadow:0 10px 30px rgba(21,49,81,.18)}
+.tuHero{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:18px 20px;margin-bottom:14px;border-radius:18px;color:#fff;background:#153151;box-shadow:0 10px 30px rgba(21,49,81,.18)}
 .tuHero h2{margin:0 0 8px;color:#fff;font-size:22px}
 .tuChips{display:flex;gap:8px;flex-wrap:wrap}
 .tuChip{display:inline-flex;gap:6px;align-items:center;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);border-radius:999px;padding:3px 12px;font-size:13.5px}
@@ -331,7 +331,7 @@ html[data-theme=dark] #certCv{background:#f3f0e9}
 .tuWeek{display:grid;grid-template-columns:repeat(7,minmax(140px,1fr));gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;margin-bottom:12px}
 .tuDay{scroll-snap-align:start;transition:box-shadow .18s}.tuDay.today{outline:2px solid var(--gold);background:var(--tgoldbg)}
 .tuDay .kcard{transition:transform .16s,box-shadow .16s}.tuDay .kcard:hover{transform:translateY(-1px);box-shadow:0 6px 14px rgba(0,0,0,.08)}
-html[data-theme=dark] .tuHero{background:linear-gradient(135deg,#0f2540 0%,#1c3c60 60%,#6b5a3c 140%)}
+html[data-theme=dark] .tuHero{background:#0f2540;border:1px solid var(--line)}
 html[data-theme=dark] .tuTab[aria-selected=true],html[data-theme=dark] .tuFilter[aria-pressed=true]{background:#2a5a8c;border-color:#2a5a8c}
 @media(max-width:1000px){.tuTabs{top:62px}}
 @media(max-width:900px){.tuGrid{grid-template-columns:1fr}}
