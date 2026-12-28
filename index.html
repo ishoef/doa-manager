@@ -4238,9 +4238,9 @@ function netLock(){let o=$('netLock');if(navigator.onLine){if(o)o.hidden=true;re
   h('p',{class:'muted',text:T('DOA Administration এখন শুধু অনলাইনে চলে, যাতে সবার তথ্য এক জায়গায় থাকে। ইন্টারনেট ফিরে এলে এই পাতা নিজে সরে যাবে।')}),
   h('div',{class:'btns',style:'justify-content:center'},btn(T('আবার দেখুন'),()=>netLock()))));o.hidden=false}
 function onlineGate(){if(!hubOn()||!HS){hubLoginScreen()}netLock()}
-(()=>{const _l=hubLoginScreen;hubLoginScreen=function(msg){_l(msg);const o=$('hubLogin');if(o)[...o.querySelectorAll('button')].filter(b=>b.textContent===T('এখন না')||b.textContent==='এখন না').forEach(b=>b.remove())}})();
+(()=>{const _l=hubLoginScreen;hubLoginScreen=function(msg){try{_l(msg)}catch(e){const x=$('hubLogin');if(x&&!x.children.length)x.remove();throw e}const o=$('hubLogin');if(o)[...o.querySelectorAll('button')].filter(b=>b.textContent===T('এখন না')||b.textContent==='এখন না').forEach(b=>b.remove())}})();
 window.addEventListener('offline',netLock);window.addEventListener('online',()=>{netLock();if(hubOn()&&HS)hubSync({quiet:true})});
-setTimeout(onlineGate,0);
+(()=>{const _h=window.hubStart;window.hubStart=function(){let r;try{r=_h&&_h.apply(this,arguments)}finally{try{onlineGate()}catch(e){}}return r}})();
 /* the admin's sign-in sends anything this device still holds only locally */
 (()=>{const _s=hubSync;hubSync=async function(o){try{if(hubOn()&&HS&&hubRole()==='admin'&&!hubBusy){const un=hubUnsent();if(un.length)un.forEach(([c,id])=>hubMark(c,id))}}catch(e){}
  const r=await _s(o);try{driveDaily()}catch(e){}return r}})();
