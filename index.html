@@ -4290,6 +4290,15 @@ syncNow=driveBackup;window.syncAuto=function(){};
  'অ্যাডমিন অ্যাপ খুললে দিনে একবার নিজে Drive-এ ব্যাকআপ যায়। Drive থেকে তথ্য অ্যাপে আসে না, ওটা শুধু বিপদের দিনের কপি।':'When the admin opens the app, a backup goes to Drive once a day. Nothing comes back from Drive into the app; it is only a safety copy.',
  'শেষে যে Web app লিংক (…/exec) দেখাবে, কপি করে উপরের ঘরে বসান, তারপর “এখনই Drive-এ ব্যাকআপ নিন” চাপুন।':'Copy the Web app link (…/exec) shown at the end into the box above, then press “Back up to Drive now”.',
  'ব্যাকআপ নিলে Drive-এ “DOA Course Manager Backups” ফোল্ডারে দিনের একটা ব্যাকআপ ফাইল জমা হবে, আর শিটে “শিক্ষার্থী”, “পেমেন্ট”, “হিসাব” নামে দেখার পাতা থাকবে। কাজ সব অ্যাপেই করবেন।':'Each backup saves the day’s file in the “DOA Course Manager Backups” folder in Drive, and the sheet gets read-only pages for students, payments and accounts. All work stays in the app.'});
+/* course builder → Courses and batches: a builder course makes (and keeps in step) its app course's name and price */
+(()=>{const _p=put;put=function(c,rec){if(c!=='cbuild'||!rec)return _p(c,rec);const r0=_p(c,rec);try{
+ const name=String(r0.title||'').trim(),nameEn=String(r0.titleEn||'').trim();if(!name&&!nameEn)return r0;
+ let co=r0.courseId?get('courses',r0.courseId):null;
+ if(!co)co=all('courses').find(x=>x.fromCb===r0.id)||null;
+ if(!co){co=_p('courses',{nameBn:name,nameEn:nameEn,price:num(r0.bdt)||'',duration:num(r0.m)?bnd(num(r0.m))+' মাস':'',status:'',cert:true,fromCb:r0.id});toast(T('“কোর্স ও ব্যাচ” পাতায় কোর্সটা যোগ হয়েছে'))}
+ else if(co.fromCb===r0.id){const ch={};if(name&&co.nameBn!==name)ch.nameBn=name;if(nameEn&&co.nameEn!==nameEn)ch.nameEn=nameEn;if(num(r0.bdt)&&num(co.price)!==num(r0.bdt))ch.price=num(r0.bdt);if(Object.keys(ch).length)_p('courses',Object.assign({},co,ch))}
+ if(r0.courseId!==co.id){r0.courseId=co.id;_p('cbuild',r0)}}catch(e){}return r0}})();
+(d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({'“কোর্স ও ব্যাচ” পাতায় কোর্সটা যোগ হয়েছে':'The course was added to Courses and batches'});
 
 /* ================= start ================= */
 (async function init(){
