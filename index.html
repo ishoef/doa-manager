@@ -1378,7 +1378,7 @@ VIEWS.pay=function(root){clear(root);
   list.append(h('p',{class:'muted small',text:bnd(rows.length)+'টি পেমেন্ট · মোট '+tk(tot)}));
   list.append(table([{t:'তারিখ',v:r=>fmtDate(r.p.date)},{t:'রিসিপ্ট নং',v:r=>r.p.receiptNo},{t:'নাম',v:r=>r.s?r.s.nameEn||r.s.nameBn:'(মুছে ফেলা)'},{t:'ব্যাচ / প্রোগ্রাম',v:r=>r.p.kind==='manual'?h('span',null,h('span',{class:'tag gold',text:'হাতে লেখা'}),' '+((r.p.m||{}).prog||'')):r.pr?h('span',null,h('span',{class:'tag',text:'টিউটরিং'}),' '+progName(r.pr)):batchName(get('batches',r.p.batchId||(r.e&&r.e.batchId)))},
    {t:'মাধ্যম',v:r=>methodText(r.p.method)},{t:'টাকা',cls:'n',v:r=>h('span',{style:num(r.p.amount)<0?'color:var(--bad)':'',text:tk(r.p.amount)})},
-   {t:'',cls:'act',v:r=>h('span',null,num(r.p.amount)>0?btn('রিসিপ্ট',()=>openReceipt(r.p.id),''):h('span',{class:'tag bad',text:'রিফান্ড'}),num(r.p.amount)>0?btn('রিফান্ড',()=>refundDlg(r.p)):null,btn('এডিট',()=>r.p.kind==='manual'?manualReceiptForm(r.p):payEdit(r.p)),btn('মুছুন',()=>{if(confirmBox('রিসিপ্ট '+r.p.receiptNo+' এর পেমেন্ট মুছে ফেলবেন? হিসাব থেকেও বাদ যাবে।')){del('payments',r.p.id);refresh()}},'bad'))}],rows,'এখনো কোনো পেমেন্ট নেই।'))};
+   {t:'',cls:'act',v:r=>h('span',null,num(r.p.amount)>0?btn('রিসিপ্ট',()=>openReceipt(r.p.id),''):h('span',{class:'tag bad',text:'রিফান্ড'}),num(r.p.amount)>0?btn('রিফান্ড',()=>refundDlg(r.p)):null,btn('এডিট',()=>r.p.kind==='manual'?manualReceiptForm(r.p):payEdit(r.p)),hubOn()&&HS&&hubRole()==='admin'?btn('ইতিহাস',()=>recHistory('payments',r.p.id,r.p.receiptNo),'ghost'):null,!hubOn()||hubRole()==='admin'?btn('মুছুন',()=>{if(confirmBox('রিসিপ্ট '+r.p.receiptNo+' এর পেমেন্ট মুছে ফেলবেন? হিসাব থেকেও বাদ যাবে।')){del('payments',r.p.id);refresh()}},'bad'):null)}],rows,'এখনো কোনো পেমেন্ট নেই।'))};
  q.addEventListener('input',draw);lb.addEventListener('change',draw);draw();
 };
 function nextReceiptNo(b){let n=Math.max(1,num(b.nextReceipt)||1);const used=new Set(all('payments').map(p=>p.receiptNo));while(used.has((b.receiptPrefix||'')+pad(n)))n++;return n}
@@ -2711,7 +2711,7 @@ function tFin(root){const ss=all('tsessions');const ps=all('tprogs');const rev=a
   stat('টিউটরের পাওনা (অপেক্ষমাণ)',tk(pending.reduce((a,s)=>a+earn(s),0))),stat('অনুমোদিত, দেওয়া বাকি',tk(appr.reduce((a,s)=>a+earn(s),0)),'gold'),stat('টিউটরকে দেওয়া হয়েছে',tk(paid.reduce((a,s)=>a+earn(s),0)))));
  const byT={};ss.filter(s=>s.status==='completed').forEach(s=>{const t=sessTutor(s);if(!t)return;byT[t]=byT[t]||{p:0,a:0,d:0,n:0};const e=earn(s);byT[t].n++;if(s.pay==='paid')byT[t].d+=e;else if(s.pay==='approved')byT[t].a+=e;else byT[t].p+=e});
  root.append(h('h3',{text:'টিউটরদের সম্মানী'}),table([{t:'টিউটর',v:x=>staffName(x[0])},{t:'সম্পন্ন সেশন',cls:'n',v:x=>bnd(x[1].n)},{t:'অপেক্ষমাণ',cls:'n',v:x=>tk(x[1].p)},{t:'অনুমোদিত',cls:'n',v:x=>tk(x[1].a)},{t:'দেওয়া হয়েছে',cls:'n',v:x=>tk(x[1].d)},
-  {t:'',cls:'act',v:x=>h('span',null,x[1].p?btn('অনুমোদন দিন',()=>{ss.filter(s=>s.status==='completed'&&(s.pay||'pending')==='pending'&&sessTutor(s)===x[0]).forEach(s=>{s.pay='approved';put('tsessions',s)});refresh();toast('অনুমোদিত হয়েছে')}):null,x[1].a?btn('পেমেন্ট দিন',()=>payoutDlg(x[0]),'gold'):null,btn('স্টেটমেন্ট',()=>tutorStatement(x[0])))}],Object.entries(byT),'এখনো কোনো সম্পন্ন সেশন নেই।'),
+  {t:'',cls:'act',v:x=>h('span',null,x[1].p&&hubRole()==='admin'?btn('অনুমোদন দিন',()=>{ss.filter(s=>s.status==='completed'&&(s.pay||'pending')==='pending'&&sessTutor(s)===x[0]).forEach(s=>{s.pay='approved';put('tsessions',s)});refresh();toast('অনুমোদিত হয়েছে')}):null,x[1].a?btn('পেমেন্ট দিন',()=>payoutDlg(x[0]),'gold'):null,btn('স্টেটমেন্ট',()=>tutorStatement(x[0])))}],Object.entries(byT),'এখনো কোনো সম্পন্ন সেশন নেই।'),
   h('p',{class:'muted small',text:'শুধু “সম্পন্ন” সেশনের সম্মানী হিসাব হয়। একবার দেওয়া সেশন আবার দেওয়ার তালিকায় আসে না। “মাসিক নির্দিষ্ট” টিউটরের সম্মানী বেতন পাতা থেকে দিন।'}));
  root.append(h('h3',{text:'প্রোগ্রামভিত্তিক লাভ'}),table([{t:'প্রোগ্রাম',v:p=>progName(p)},{t:'ফি',cls:'n',v:p=>tk(progFee(p).payable)},{t:'আদায়',cls:'n',v:p=>tk(progFee(p).paid)},{t:'টিউটর খরচ',cls:'n',v:p=>tk(sessOf(p.id).reduce((a,s)=>a+earn(s),0))},{t:'লাভ (আদায় − খরচ)',cls:'n',v:p=>{const v=progFee(p).paid-sessOf(p.id).reduce((a,s)=>a+earn(s),0);return h('b',{style:v<0?'color:var(--bad)':'',text:tk(v)})}}],ps.filter(p=>p.status!=='draft'),'—'))}
 function payoutDlg(tid){const list=all('tsessions').filter(s=>s.status==='completed'&&s.pay==='approved'&&sessTutor(s)===tid);const amt=list.reduce((a,s)=>a+sessEarn(s),0);
@@ -2739,7 +2739,7 @@ function tRep(root){const ps=all('tprogs'),rq=all('treqs'),ss=all('tsessions'),f
 const LEAVE_T=[['casual','নৈমিত্তিক'],['sick','অসুস্থতা'],['annual','বার্ষিক'],['unpaid','বিনা বেতনে'],['other','অন্যান্য']];
 const PAY_ST=[['draft','খসড়া'],['pending','অনুমোদনের অপেক্ষা'],['approved','অনুমোদিত'],['partial','আংশিক দেওয়া'],['paid','দেওয়া হয়েছে'],['cancelled','বাতিল']];
 const leaveDays=l=>{if(!l.from)return 0;const a=new Date(l.from+'T12:00'),b=new Date((l.to||l.from)+'T12:00');return Math.max(1,Math.round((b-a)/864e5)+1)};
-function leaveForm(m,l){const isNew=!l;l=Object.assign({staffId:m.id,from:today(),to:today(),type:'casual',status:'approved',reason:''},l||{});
+function leaveForm(m,l){const isNew=!l;l=Object.assign({staffId:m.id,from:today(),to:today(),type:'casual',status:hubRole()==='admin'?'approved':'pending',reason:''},l||{});
  const y=today().slice(0,4);const used=all('leaves').filter(x=>x.staffId===m.id&&x.status==='approved'&&(x.from||'').startsWith(y)&&x.type!=='unpaid').reduce((a,x)=>a+leaveDays(x),0);
  formDialog({title:'ছুটি — '+m.name,values:l,fields:[{info:'এ বছর নেওয়া ছুটি '+bnd(used)+' দিন, বছরে বরাদ্দ '+bnd(num(S().leavePerYear)||0)+' দিন।'},{k:'from',l:'শুরু',type:'date'},{k:'to',l:'শেষ',type:'date'},{k:'type',l:'ধরন',type:'select',opts:LEAVE_T},{k:'status',l:'অবস্থা',type:'select',opts:[['pending','আবেদন'],['approved','অনুমোদিত'],['rejected','নামঞ্জুর']]},{k:'reason',l:'কারণ',full:true}],
   extraBtns:isNew?[]:[{t:'মুছুন',cls:'bad',fn:()=>{if(confirmBox('মুছবেন?')){del('leaves',l.id);closeDlg();refresh()}}}],onSave:v=>{if(v.to<v.from)return 'শেষের তারিখ শুরুর আগে হতে পারে না।';put('leaves',Object.assign(l,v));refresh();toast('ছুটি সেভ হয়েছে')}})}
@@ -2758,7 +2758,7 @@ VIEWS.payroll=function(root){clear(root);if(!prState.month)prState.month=today()
  root.append(h('div',{class:'statgrid'},stat('কর্মী',bnd(rows.length),'navy'),stat('মোট (গ্রস)',tk(sum('gross'))),stat('নিট প্রদেয়',tk(sum('net')),'gold'),stat('দেওয়া হয়েছে',tk(sum('paidAmt')),'ok'),stat('বাকি',tk(sum('net')-sum('paidAmt')),sum('net')-sum('paidAmt')>0?'bad':'')));
  root.append(table([{t:'নাম',v:r=>h('span',null,h('b',{text:staffName(r.staffId)}),h('div',{class:'muted small',text:((get('staff',r.staffId)||{}).role||'')}))},{t:'মূল',cls:'n',v:r=>tk(r.basic)},{t:'ভাতা+বোনাস+ওভারটাইম',cls:'n',v:r=>tk(num(r.allowance)+num(r.bonus)+num(r.overtime))},{t:'কর্তন+অগ্রিম',cls:'n',v:r=>tk(num(r.deduct)+num(r.advance))},{t:'নিট',cls:'n',v:r=>h('b',{text:tk(r.net)})},{t:'দেওয়া',cls:'n',v:r=>tk(r.paidAmt)},
   {t:'অবস্থা',v:r=>h('span',{class:'tag '+(r.status==='paid'?'ok':r.status==='cancelled'?'':'gold'),text:stLabel(PAY_ST,r.status)})},
-  {t:'',cls:'act',v:r=>h('span',null,!locked&&['draft','pending'].includes(r.status)?btn('এডিট',()=>payItemForm(r)):null,!locked&&r.status==='draft'?btn('অনুমোদনে পাঠান',()=>{r.status='pending';put('payroll',r);refresh()}):null,!locked&&r.status==='pending'?btn('অনুমোদন দিন',()=>{r.status='approved';r.approvedOn=nowIso();put('payroll',r);refresh()},''):null,
+  {t:'',cls:'act',v:r=>h('span',null,!locked&&['draft','pending'].includes(r.status)?btn('এডিট',()=>payItemForm(r)):null,!locked&&r.status==='draft'?btn('অনুমোদনে পাঠান',()=>{r.status='pending';put('payroll',r);refresh()}):null,!locked&&r.status==='pending'&&hubRole()==='admin'?btn('অনুমোদন দিন',()=>{r.status='approved';r.approvedOn=nowIso();put('payroll',r);refresh()},''):null,
    !locked&&['approved','partial'].includes(r.status)?btn('বেতন দিন',()=>salaryPay(r),'gold'):null,btn('পে-স্লিপ',()=>payslip(r)))}],rows,'এই মাসের বেতন শিট এখনো তৈরি হয়নি। কর্মীর প্রোফাইলে মূল বেতন বসিয়ে “বেতন শিট তৈরি করুন” চাপুন।'));
  root.append(h('p',{class:'muted small',text:'ধাপ: খসড়া → অনুমোদনে পাঠান → অনুমোদন দিন → বেতন দিন। দেওয়া বেতন মুছে না ফেলে পরের মাসে সমন্বয় (কর্তন বা বোনাস) করুন। একজনের একই মাসের বেতন দুইবার তৈরি হয় না।'}));
  const adv=all('ledger').filter(x=>x.kind==='advance').sort((a,b)=>(b.date||'').localeCompare(a.date||''));const advNo=adv.filter(x=>!x.staffId||!get('staff',x.staffId));
@@ -2873,7 +2873,7 @@ function finRP(root){const rec=[];all('enrollments').filter(e=>e.status!=='dropp
  root.append(h('h3',{text:'পাওনা (Receivables)'}),table(cols,rec,'কোনো পাওনা নেই।'),h('h3',{text:'দেনা (Payables)'}),table(cols,pay,'কোনো দেনা নেই।'))}
 function finExp(root){const rows=all('ledger').filter(x=>x.type==='expense'&&x.status&&x.status!=='paid').sort((a,b)=>(a.dueDate||a.date||'').localeCompare(b.dueDate||b.date||''));
  root.append(h('div',{class:'btns',style:'margin:0 0 10px'},btn('+ খরচের আবেদন / বিল',()=>ledgerForm({type:'expense',status:'pending'}),'')),table([{t:'তারিখ',v:x=>fmtDate(x.date)},{t:'খাত',v:x=>x.cat},{t:'বিক্রেতা',v:x=>x.vendor||'—'},{t:'বিবরণ',v:x=>x.note},{t:'শেষ তারিখ',v:x=>x.dueDate?h('span',{class:'tag '+(x.dueDate<today()?'bad':'warn'),text:fmtDate(x.dueDate)}):'—'},{t:'টাকা',cls:'n',v:x=>tk(x.amount)},{t:'অবস্থা',v:x=>stLabel(EXP_ST,x.status)},
-  {t:'',cls:'act',v:x=>h('span',null,x.status==='pending'?btn('অনুমোদন',()=>{x.status='approved';x.approvedOn=nowIso();put('ledger',x);refresh()},''):null,x.status==='pending'?btn('নামঞ্জুর',()=>{x.status='rejected';put('ledger',x);refresh()},'bad'):null,x.status==='approved'?btn('পরিশোধ করুন',()=>formDialog({title:'পরিশোধ',values:{date:today(),method:x.method||''},fields:[{k:'date',l:'তারিখ',type:'date'},{k:'method',l:'মাধ্যম',type:'select',opts:methodOpts}],onSave:v=>{x.status='paid';x.paidDate=v.date;x.date=v.date;x.method=v.method;put('ledger',x);refresh()}}),'gold'):null,btn('এডিট',()=>ledgerForm(x)))}],rows,'অনুমোদন বা পরিশোধের অপেক্ষায় কোনো খরচ নেই।'),
+  {t:'',cls:'act',v:x=>h('span',null,x.status==='pending'&&hubRole()==='admin'?btn('অনুমোদন',()=>{x.status='approved';x.approvedOn=nowIso();put('ledger',x);refresh()},''):null,x.status==='pending'&&hubRole()==='admin'?btn('নামঞ্জুর',()=>{x.status='rejected';put('ledger',x);refresh()},'bad'):null,x.status==='approved'?btn('পরিশোধ করুন',()=>formDialog({title:'পরিশোধ',values:{date:today(),method:x.method||''},fields:[{k:'date',l:'তারিখ',type:'date'},{k:'method',l:'মাধ্যম',type:'select',opts:methodOpts}],onSave:v=>{x.status='paid';x.paidDate=v.date;x.date=v.date;x.method=v.method;put('ledger',x);refresh()}}),'gold'):null,btn('এডিট',()=>ledgerForm(x)))}],rows,'অনুমোদন বা পরিশোধের অপেক্ষায় কোনো খরচ নেই।'),
   h('p',{class:'muted small',text:'অনুমোদিত কিন্তু না দেওয়া বিল খরচ হিসেবে ধরা হয় না, “দেনা” হিসেবে দেখায়। নামঞ্জুর খরচ কোথাও ধরা হয় না।'}))}
 /* ---- profitability ---- */
 VIEWS.profit=function(root){clear(root);
@@ -3064,23 +3064,26 @@ const hubRpc=(fn,args)=>hubReq('/rest/v1/rpc/'+fn,{method:'POST',body:args||{}})
 /* ---- records ↔ rows ---- */
 const HUB_SKIP_SET=['syncUrl','syncKey','syncAutoOn','pinHash','lockMin'];
 function recToRow(c,r){if(c==='settings'){const d={};Object.keys(DB.settings).forEach(k=>{if(!HUB_SKIP_SET.includes(k))d[k]=DB.settings[k]});return {collection:'settings',id:'main',data:d,deleted:false,updated_at:DB.settings.updatedAt||nowIso()}}
- const d=Object.assign({},r);delete d.id;delete d.updatedAt;delete d.deleted;return {collection:c,id:r.id,data:d,deleted:!!r.deleted,updated_at:r.updatedAt||nowIso()}}
+ const d=Object.assign({},r);delete d.id;delete d.updatedAt;delete d.deleted;delete d._srv;return {collection:c,id:r.id,data:d,deleted:!!r.deleted,updated_at:r.updatedAt||nowIso()}}
 function mergeRow(row){if(row.collection==='settings'){if(String(row.updated_at)>String(DB.settings.updatedAt||'')){const keep={};HUB_SKIP_SET.forEach(k=>keep[k]=DB.settings[k]);DB.settings=Object.assign(defaultSettings(),DB.settings,row.data||{},keep,{updatedAt:row.updated_at});return 1}return 0}
  const c=row.collection;if(!DB[c])return 0;const i=DB[c].findIndex(x=>x.id===row.id);const loc=i<0?null:DB[c][i];
- if(loc&&String(loc.updatedAt||'')>=String(row.updated_at))return 0;
- const rec=Object.assign({},row.data||{},{id:row.id,updatedAt:row.updated_at});if(row.deleted)rec.deleted=true;if(i<0)DB[c].push(rec);else DB[c][i]=rec;return 1}
+ if(loc&&DB.meta.hubDirty&&DB.meta.hubDirty[c+'\u0001'+row.id])return 0;
+ const rec=Object.assign({},row.data||{},{id:row.id,updatedAt:row.updated_at,_srv:row.server_at});if(row.deleted)rec.deleted=true;
+ if(loc&&hubSame(loc,rec)){loc._srv=row.server_at;return 0}
+ if(loc&&(loc._srv?String(loc._srv)>=String(row.server_at):String(loc.updatedAt||'')>String(row.updated_at)))return 0;if(i<0)DB[c].push(rec);else DB[c][i]=rec;return 1}
 /* ---- sync ---- */
 let hubBusy=false,hubT=0,hubErr='';
 function hubSoon(){clearTimeout(hubT);hubT=setTimeout(()=>hubSync(),2500)}
 async function hubSync(opts){opts=opts||{};if(!hubOn()||!HS||hubBusy)return false;if(!navigator.onLine){hubErr='ইন্টারনেট নেই';hubStatus();return false}hubBusy=true;hubStatus();let got=0,sent=0;
  try{const dirty=Object.keys(DB.meta.hubDirty||{});const rows=[];
   dirty.forEach(k=>{const [c,id]=k.split('\u0001');if(c==='settings'){if(hubCanW('settings'))rows.push(recToRow('settings'));return}if(!DB[c]||!hubCanW(c))return;const r=DB[c].find(x=>x.id===id);if(r)rows.push(recToRow(c,r))});
-  for(let i=0;i<rows.length;i+=200){await hubReq('/rest/v1/hub_records?on_conflict=collection,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows.slice(i,i+200)});sent+=Math.min(200,rows.length-i)}
+  try{const clash=await hubClashes(rows);if(clash)toast(bnd(clash)+T('টি রেকর্ডে অন্য কেউ একই সময়ে বদল করেছিলেন। আপনার বদল রাখা হয়েছে, আগেরটা ইতিহাসে আছে।'))}catch(e){}
+   for(let i=0;i<rows.length;i+=200){await hubReq('/rest/v1/hub_records?on_conflict=collection,id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:rows.slice(i,i+200)});sent+=Math.min(200,rows.length-i)}
   dirty.forEach(k=>delete DB.meta.hubDirty[k]);
   const lq=(DB.meta.hubLogQ||[]).splice(0);if(lq.length){try{await hubReq('/rest/v1/hub_log',{method:'POST',headers:{Prefer:'return=minimal'},body:lq.map(x=>Object.assign({user_id:HS.user.id},x))})}catch(e){}}
   let cur=DB.meta.hubCursor||'1970-01-01T00:00:00Z';for(let page=0;page<200;page++){const q='/rest/v1/hub_records?select=collection,id,data,deleted,updated_at,server_at&server_at=gt.'+encodeURIComponent(cur)+'&order=server_at.asc&limit=1000';const rs=await hubReq(q);
    rs.forEach(r=>{got+=mergeRow(r);cur=r.server_at});if(rs.length<1000)break}
-  DB.meta.hubCursor=cur;DB.meta.hubLast=nowIso();hubErr='';await persist();if(got&&!opts.quiet){refresh();toast(T('অনলাইন থেকে ')+bnd(got)+T('টি বদল এসেছে'))}return true}
+  DB.meta.hubCursor=cur;DB.meta.hubLast=nowIso();hubRoleCheck();hubErr='';await persist();if(got&&!opts.quiet){refresh();toast(T('অনলাইন থেকে ')+bnd(got)+T('টি বদল এসেছে'))}return true}
  catch(e){hubErr=e.status===403||/row-level|permission/i.test(e.message)?'কিছু বদল পাঠানোর অনুমতি নেই':e.message==='signed-out'?'':'সিঙ্ক হয়নি: '+e.message;return false}
  finally{hubBusy=false;hubStatus()}}
 setInterval(()=>{if(hubOn()&&HS&&document.visibilityState!=='hidden')hubSync({quiet:false})},60000);
@@ -3137,7 +3140,7 @@ VIEWS.hub=function(root){clear(root);
 const _go=go;go=function(v){if(!viewAllowed(v))v='dash';const r=_go(v);setTimeout(hubDlgRc,80);return r};
 const _buildNav=buildNav;buildNav=function(){_buildNav();if(hubRole()==='admin'&&!hubOn())return;document.querySelectorAll('#sideNav .nitem').forEach(b=>{if(!viewAllowed(b.dataset.v))b.remove()});document.querySelectorAll('#sideNav .ngrp').forEach(g=>{const n=g.nextElementSibling;if(!n||!n.classList.contains('nitem'))g.remove()});hubStatus()};
 async function hubStart(){applyRole();if(!hubOn())return;if(!HS){hubLoginScreen();return}hubSync({quiet:true}).then(()=>{if(hubRole()!=='admin')refresh()});
- try{const m=((await hubRpc('hub_me'))||[])[0];if(m&&JSON.stringify(m)!==JSON.stringify(HME)){HME=m;hubLS('me',m);applyRole();refresh()}if(m&&!['admin','office','accountant','teacher'].includes(m.role)){hubSignedOut(T('এই অ্যাকাউন্টের ভূমিকা বদলে গেছে। পরিচালকের সাথে যোগাযোগ করুন।'))}}catch(e){}}
+ try{const m=((await hubRpc('hub_me'))||[])[0];if(m&&JSON.stringify(m)!==JSON.stringify(HME)){HME=m;hubLS('me',m);applyRole();refresh()}if(m&&!['admin','office','accountant','teacher'].includes(m.role)){hubLost()}}catch(e){}}
 /* when a dialog shows the next shared receipt number, reserve it online so two devices never give the same one */
 let hubRcHold='';
 async function hubDlgRc(){if(!hubOn()||!HS||!navigator.onLine||!rcUni())return;const d=$('dlg');const want=nextUniRc();
@@ -3771,7 +3774,7 @@ function cbSiteData(r){let k=0;const prog=siteStart('programs').find(p=>p.id===r
   if(x.dur)o.dur=num(x.dur);if(x.type==='video'&&x.free)o.free=true;if(x.type==='link')o.kind=x.kind||'wa';
   if(x.type==='quiz'){o.n=(x.qs||[]).filter(q=>q.q).length;o.pass=num(x.pass)||60}if(x.type==='assign'){o.inst=x.inst||'';o.due=num(x.due)||0;o.marks=num(x.marks)||0}return o})}));
  const n=cbCounts(r);const u=r.mode==='ms'?groups.map(g=>[g.title,null,null]):groups[0]?groups[0].items.filter(CB_CLASSY).slice(0,8).map(x=>[x.title,null,null]):[];
- return {p:r.p,f:r.f==='rec'?'rec':'live',m:num(r.m)||1,lv:num(r.lv)||0,w:prog.word||'علم',tch:r.tch,bdt:num(r.bdt)||0,usd:num(r.usd)||0,les:n.cls,
+ return {ac:r.courseId||null,p:r.p,f:r.f==='rec'?'rec':'live',m:num(r.m)||1,lv:num(r.lv)||0,w:prog.word||'علم',tch:r.tch,bdt:num(r.bdt)||0,usd:num(r.usd)||0,les:n.cls,
   t:[r.title,r.titleAr||null,r.titleEn],s:[r.about,null,r.aboutEn||null],u,cb:{mode:r.mode==='flat'?'flat':'ms',groups},from:'builder'}}
 const cbSig=r=>JSON.stringify(cbSiteData(r));
 async function cbPublish(r){
@@ -3975,6 +3978,137 @@ VIEWS.hub=function(root){_hubView(root);if(!hubOn()||!HS||hubRole()!=='admin')re
  const ac=panels.find(p=>/কর্মীদের অ্যাকাউন্ট ও ভূমিকা|Staff accounts and roles/.test(p.textContent));
  if(ac)ac.before(add);else root.append(add);
  if(how){const h3=how.querySelector('h3');if(h3)h3.textContent=T('অথবা অন্য উপায়ে');const ol=how.querySelector('ol');if(ol)ol.prepend(h('li',{text:T('কর্মী নিজে ওয়েবসাইটে অ্যাকাউন্ট খুলবেন, তারপর নিচের তালিকায় তার ভূমিকা বেছে দেবেন।')}))}};
+
+/* ===== Audit fixes, Dec 28: website orders, admin-only money actions, history, leaving staff, role loss ===== */
+(d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({
+"ওয়েবসাইটের ভর্তি":"Website admissions","ওয়েবসাইট থেকে আসা ভর্তি ও পেমেন্ট":"Admissions and payments from the website","নতুন":"New","যোগাযোগ হয়েছে":"Contacted","ভর্তি হয়েছে":"Enrolled","বাতিল":"Cancelled","সব":"All",
+"অর্ডার নং":"Order no","তারিখ":"Date","নাম":"Name","হোয়াটসঅ্যাপ":"WhatsApp","কোর্স":"Course","টাকা":"Amount","পেমেন্ট":"Payment","অবস্থা":"Status",
+"যাচাই করে ভর্তি করুন":"Check and enrol","যোগাযোগ হয়েছে চিহ্ন দিন":"Mark contacted","বাতিল করুন":"Cancel it","হোয়াটসঅ্যাপে লিখুন":"Write on WhatsApp",
+"এই পাতা দেখতে অনলাইনে লগইন থাকতে হবে।":"You need to be signed in online to see this page.","ইন্টারনেট নেই। সংযোগ পেলে আবার চেষ্টা করুন।":"No internet. Try again when you're connected.",
+"এখনো ওয়েবসাইট থেকে কোনো ভর্তি আসেনি।":"No admissions from the website yet.","তালিকা আনা গেল না: ":"Couldn't load the list: ",
+"ওয়েবসাইটে কেউ ভর্তি ফর্ম পূরণ করলে বা bKash/Nagad-এ টাকা পাঠিয়ে ট্রানজেকশন আইডি দিলে সেটা এখানে আসে। bKash/Nagad অ্যাপে টাকা এসেছে কিনা মিলিয়ে তারপর ভর্তি করুন।":"When someone fills the admission form on the website, or sends money by bKash/Nagad and gives the transaction ID, it comes here. Check in the bKash/Nagad app that the money arrived, then enrol them.",
+"ভর্তি — ":"Enrol — ","কোন ব্যাচে ভর্তি হবে":"Which batch","শিক্ষার্থী":"Student","নতুন শিক্ষার্থী হিসেবে যোগ হবে":"Will be added as a new student","আগের শিক্ষার্থী":"Existing student",
+"টাকা কি bKash/Nagad অ্যাপে এসেছে?":"Has the money arrived in the bKash/Nagad app?","হ্যাঁ, মিলিয়ে দেখেছি":"Yes, I checked","এখনো দেখিনি, শুধু ভর্তি করুন":"Not checked yet, only enrol",
+"ব্যাচ বেছে নিন।":"Choose a batch.","ভর্তি হয়েছে। এখন পেমেন্টের রিসিপ্ট বানান।":"Enrolled. Now make the payment receipt.","ভর্তি হয়েছে":"Enrolled",
+"কেন বাতিল করছেন?":"Why are you cancelling it?","বাতিল হয়েছে":"Cancelled","সেভ হয়েছে":"Saved","বদলানো গেল না":"Couldn't change it",
+"শিক্ষার্থী আগেই এই ব্যাচে ভর্তি আছে। শুধু পেমেন্ট নিন।":"The student is already in this batch. Just take the payment.",
+"পেমেন্ট":"Payment","ট্রানজেকশন আইডি":"Transaction ID","যে নম্বর থেকে":"From number","মাধ্যম":"Method","যোগাযোগ করে পেমেন্ট":"Pay after contact","ঠিকানা":"Address","নোট":"Note","কর্মীর নোট":"Staff note",
+"টাকার হিসাব শুধু অ্যাডমিন মুছতে পারেন। ভুল হলে এডিট বা রিফান্ড করুন, অথবা অ্যাডমিনকে বলুন।":"Only admin can delete money records. If it's wrong, edit it or record a refund, or ask the admin.",
+"অনুমোদন শুধু অ্যাডমিন দিতে পারেন।":"Only admin can approve.","ইতিহাস":"History","বদলের ইতিহাস":"Change history","কোনো বদলের ইতিহাস নেই।":"No change history.","তৈরি":"Created","বদল":"Changed","মোছা":"Deleted","কে":"Who","কী বদলেছে":"What changed","আগে":"Before","পরে":"After",
+"ইতিহাস রাখা শুরু হয়েছে ২৮ ডিসেম্বর ২০২৬ থেকে।":"History is kept from 28 December 2026.",
+"এই কর্মীর অনলাইন অ্যাকাউন্টও বন্ধ করবেন?":"Also close this staff member's online account?","অ্যাকাউন্ট বন্ধ হলে তিনি আর অ্যাপে ঢুকতে পারবেন না, আর তাঁর ডিভাইসের তথ্য মুছে যাবে। পরে চাইলে আবার ভূমিকা দিয়ে চালু করা যায়।":"Once closed, they can't sign in to the app, and the data on their device is removed. You can turn it on again later by giving a role.",
+"অ্যাকাউন্ট বন্ধ হয়েছে":"Account closed","অ্যাকাউন্ট বন্ধ করা গেল না":"Couldn't close the account",
+"এই অ্যাকাউন্টের ভূমিকা বদলে গেছে, তাই এই ডিভাইসের তথ্য মুছে দেওয়া হয়েছে। পরিচালকের সাথে যোগাযোগ করুন।":"This account's role changed, so the data on this device was removed. Contact the director.",
+"টি রেকর্ডে অন্য কেউ একই সময়ে বদল করেছিলেন। আপনার বদল রাখা হয়েছে, আগেরটা ইতিহাসে আছে।":" records were changed by someone else at the same time. Your change was kept; the earlier one is in the history.",
+"অনলাইন দৈনিক ব্যাকআপ":"Daily online backup","প্রতিদিন রাত ১২:৩০-এ (মিসর সময়) সব তথ্যের একটা কপি অনলাইনে রাখা হয়, শেষ ৩০ দিনের কপি থাকে।":"Every night at 12:30 (Egypt time) a copy of all data is kept online; the last 30 days are kept.",
+"শেষ কপি":"Last copy","কপি আছে":"Copies kept","দিনের":"days",
+"ওয়েবসাইটের দাম আর ব্যাচের ফি আলাদা:":"Website price and batch fee differ:","ওয়েবসাইট":"Website","ব্যাচ":"Batch",
+"শুধু অ্যাডমিন":"Admin only","অনুদান হিসেবে লিখুন":"Record as donation","অনুদান":"Donation","লেখা হয়েছে":"Recorded","অনুদান লেখা হয়েছে":"Donation recorded","ওয়েবসাইটের অনুদান":"Website donation","ওয়েবসাইটের ভর্তি":"Website admission"});
+
+const isAdm=()=>hubRole()==='admin';
+const MONEY_COLS=['payments','donations','ledger','payroll','transfers','pdist'];
+/* money records: only admin deletes (the server keeps the same rule) */
+const _delMoney=del;del=function(c,id){if(hubOn()&&!isAdm()&&MONEY_COLS.includes(c)){alert(T('টাকার হিসাব শুধু অ্যাডমিন মুছতে পারেন। ভুল হলে এডিট বা রিফান্ড করুন, অথবা অ্যাডমিনকে বলুন।'));return}return _delMoney(c,id)};
+
+/* ---- change history (admin) ---- */
+async function recHistory(c,id,title){if(!hubOn()||!HS||!isAdm())return;if(!navigator.onLine){toast(T('ইন্টারনেট নেই। সংযোগ পেলে আবার চেষ্টা করুন।'));return}
+ let rows=[],acc=[];try{rows=await hubReq('/rest/v1/hub_history?select=at,by,op,old_data,new_data,old_deleted,new_deleted&collection=eq.'+encodeURIComponent(c)+'&rid=eq.'+encodeURIComponent(id)+'&order=at.desc&limit=100');acc=await hubRpc('hub_accounts')}catch(e){toast(T('তালিকা আনা গেল না: ')+e.message);return}
+ const who=u=>{const a=(acc||[]).find(x=>x.id===u);return a?(a.full_name||a.email):'—'};
+ const skip=new Set(['updatedAt','createdAt','_srv']);const show=v=>v==null||v===''?'—':typeof v==='object'?JSON.stringify(v).slice(0,80):String(v).slice(0,80);
+ const diff=r=>{if(r.op==='insert')return T('তৈরি');if(r.op==='delete')return T('মোছা');const a=r.old_data||{},b=r.new_data||{};const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>!skip.has(k)&&JSON.stringify(a[k])!==JSON.stringify(b[k]));
+  return ks.length?h('div',null,...ks.slice(0,8).map(k=>h('div',{class:'small'},h('b',{text:k+': '}),h('span',{style:'color:var(--bad);text-decoration:line-through',text:show(a[k])}),' → ',h('span',{style:'color:var(--ok)',text:show(b[k])})))):T('বদল')};
+ const box=h('div',null,h('p',{class:'muted small',style:'margin-top:0',text:T('ইতিহাস রাখা শুরু হয়েছে ২৮ ডিসেম্বর ২০২৬ থেকে।')}),
+  table([{t:'তারিখ',v:r=>actDay(r.at)+' '+actTime(r.at)},{t:'কে',v:r=>who(r.by)},{t:'কী বদলেছে',v:diff}],rows,'কোনো বদলের ইতিহাস নেই।'));
+ infoDialog(T('বদলের ইতিহাস')+(title?' — '+title:''),box,[],true)}
+
+/* ---- leaving staff: offer to close the online account ---- */
+const _staffFormA=staffForm;staffForm=function(m){const before=m&&m.id?m.status:null;_staffFormA(m);
+ if(!hubOn()||!HS||!isAdm()||!m||!m.id)return;const foot=$('dlgFoot');const save=foot&&[...foot.querySelectorAll('.btn')].pop();if(!save)return;
+ save.addEventListener('click',()=>setTimeout(async()=>{const now=get('staff',m.id);if(!now||now.active!==false||before===now.status)return;
+  let acc=[];try{acc=await hubRpc('hub_accounts')}catch(e){return}const a=acc.find(x=>x.staff_id===m.id&&x.role!=='student');if(!a)return;
+  if(await askBox(T('এই কর্মীর অনলাইন অ্যাকাউন্টও বন্ধ করবেন?')+'\n'+a.email+'\n\n'+T('অ্যাকাউন্ট বন্ধ হলে তিনি আর অ্যাপে ঢুকতে পারবেন না, আর তাঁর ডিভাইসের তথ্য মুছে যাবে। পরে চাইলে আবার ভূমিকা দিয়ে চালু করা যায়।'))){
+   try{await hubRpc('hub_set_role',{account:a.id,new_role:'student',link_staff:m.id});toast(T('অ্যাকাউন্ট বন্ধ হয়েছে'))}catch(e){toast(T('অ্যাকাউন্ট বন্ধ করা গেল না'))}}},400),{capture:false})};
+
+/* ---- role taken away: clear this device ---- */
+function hubLost(){const was=HME&&HME.role;if(was!=='admin'){const keep={};HUB_SKIP_SET.forEach(k=>keep[k]=DB.settings[k]);DB=emptyDB();Object.assign(DB.settings,keep);hubLS('user',null)}
+ HS=null;HME=null;hubLS('session',null);hubLS('me',null);persist();hubLoginScreen(T('এই অ্যাকাউন্টের ভূমিকা বদলে গেছে, তাই এই ডিভাইসের তথ্য মুছে দেওয়া হয়েছে। পরিচালকের সাথে যোগাযোগ করুন।'))}
+let hubRoleAt=0;
+async function hubRoleCheck(force){if(!hubOn()||!HS||!navigator.onLine)return;if(!force&&Date.now()-hubRoleAt<5*60e3)return;hubRoleAt=Date.now();
+ try{const m=((await hubRpc('hub_me'))||[])[0];if(!m||!['admin','office','accountant','teacher'].includes(m.role)){hubLost();return}
+  if(JSON.stringify(m)!==JSON.stringify(HME)){HME=m;hubLS('me',m);applyRole();buildNav&&buildNav();refresh()}}catch(e){}}
+
+/* ---- daily online backup, shown to admin on the backup page ---- */
+(()=>{const o=VIEWS.sync;if(!o)return;VIEWS.sync=function(root){o(root);if(!hubOn()||!HS||!isAdm())return;
+ const p=h('div',{class:'panel'},h('h3',{style:'margin-top:0',text:T('অনলাইন দৈনিক ব্যাকআপ')}),h('p',{class:'muted small',style:'margin-top:0',text:T('প্রতিদিন রাত ১২:৩০-এ (মিসর সময়) সব তথ্যের একটা কপি অনলাইনে রাখা হয়, শেষ ৩০ দিনের কপি থাকে।')}));root.prepend(p);
+ hubReq('/rest/v1/hub_backup?select=day&collection=eq.settings&order=day.desc&limit=31').then(r=>{if(!r||!r.length)return;p.append(h('div',{class:'kv2'},h('span',{text:T('শেষ কপি')}),h('span',{text:fmtDate(r[0].day)}),h('span',{text:T('কপি আছে')}),h('span',{text:bnd(r.length)+' '+T('দিনের')})))}).catch(()=>{})}})();
+
+/* ---- website admissions and payments ---- */
+const ordState={tab:'new',rows:null,at:0};
+const ORD_ST={new:'নতুন',contacted:'যোগাযোগ হয়েছে',enrolled:'ভর্তি হয়েছে',rejected:'বাতিল'};
+function ordDonate(o){const it=(o.items||[])[0]||{};const meth=methodOpts().find(x=>x[0].startsWith(String(o.pay_app||'').toLowerCase()+':'));
+ donForm({donor:o.name&&o.name!=='—'?o.name:'',anon:!o.name||o.name==='—',mobile:o.pay_from||'',amount:num(o.amount_bdt),category:['zakat','sadaqah','general'].includes(it.type)?it.type:'general',method:meth?meth[0]:'',trx:o.trx||'',note:T('ওয়েবসাইটের অনুদান')+' '+o.no+(it.project?' · '+it.project:'')});
+ const d=$('dlg');const done=async()=>{d.removeEventListener('close',done);if(all('donations').some(x=>(x.trx||'').toUpperCase()===String(o.trx||'').toUpperCase())){try{await ordPatch(o,{status:'enrolled',staff_note:T('অনুদান লেখা হয়েছে')});refresh()}catch(e){}}};d.addEventListener('close',done)}
+const ordItems=o=>(o.items||[]).map(x=>x.name||x.id).filter(Boolean).join(', ');
+async function ordLoad(){ordState.rows=await hubReq('/rest/v1/site_orders?select=*&order=created_at.desc&limit=300');ordState.at=Date.now();return ordState.rows}
+async function ordPatch(o,patch){await hubReq('/rest/v1/site_orders?id=eq.'+o.id,{method:'PATCH',headers:{Prefer:'return=minimal'},body:patch});Object.assign(o,patch)}
+function ordFindStudent(o){const ph=String(o.phone||'').replace(/\D/g,'').slice(-10),em=String(o.email||'').trim().toLowerCase();
+ return all('students').find(s=>(em&&String(s.email||'').trim().toLowerCase()===em)||(ph.length>=8&&[s.mobile,s.whatsapp].some(x=>String(x||'').replace(/\D/g,'').slice(-10)===ph)))}
+function ordBatchGuess(o){const it=(o.items||[])[0]||{};const live=all('batches').filter(b=>!['completed','cancelled'].includes(b.status));
+ const byCourse=it.ac?live.filter(b=>b.courseId===it.ac):[];if(byCourse.length)return (byCourse.find(b=>b.status==='open')||byCourse[0]).id;
+ const nm=String(it.nameEn||it.name||'').toLowerCase();const c=nm&&all('courses').find(c=>[c.nameEn,c.nameBn].some(x=>x&&(nm.includes(String(x).toLowerCase())||String(x).toLowerCase().includes(nm))));
+ const b=c&&live.find(b=>b.courseId===c.id);return b?b.id:''}
+function ordEnroll(o){const found=ordFindStudent(o);const fields=[{info:o.no+' · '+o.name+' · '+o.phone+(o.trx?' · '+(o.pay_app||'')+' '+o.trx:'')},
+ {k:'batchId',l:'কোন ব্যাচে ভর্তি হবে',type:'select',opts:()=>[['','—']].concat(batchOpts()),full:true},
+ {info:found?T('আগের শিক্ষার্থী')+': '+(found.nameEn||found.nameBn)+' · '+found.sid:T('নতুন শিক্ষার্থী হিসেবে যোগ হবে')}];
+ if(o.method==='manual')fields.push({k:'checked',l:'টাকা কি bKash/Nagad অ্যাপে এসেছে?',type:'radio',opts:[['yes','হ্যাঁ, মিলিয়ে দেখেছি'],['no','এখনো দেখিনি, শুধু ভর্তি করুন']],full:true});
+ formDialog({title:T('ভর্তি — ')+o.name,fields,values:{batchId:ordBatchGuess(o),checked:'yes'},saveText:'যাচাই করে ভর্তি করুন',onSave:async v=>{if(!v.batchId)return T('ব্যাচ বেছে নিন।');
+  let st=found;if(!st){const n=nextSid();st=put('students',{sid:n.sid,nameEn:o.name,mobile:o.phone,whatsapp:o.phone,email:o.email||'',gender:o.who==='sis'?'f':o.who==='bro'?'m':'',country:o.country||'',address:o.address||'',joined:today(),note:T('ওয়েবসাইটের ভর্তি')+' '+o.no});
+   DB.settings.nextStudent=Math.max(num(S().nextStudent),n.n+1);save()}
+  let e=all('enrollments').find(x=>x.studentId===st.id&&x.batchId===v.batchId);const had=!!e;
+  if(!e)e=put('enrollments',{studentId:st.id,batchId:v.batchId,sc:'none',disc:[],status:'active',date:today(),plan:o.plan==='two'?'২ কিস্তি (ওয়েবসাইট)':''});
+  try{await ordPatch(o,{status:'enrolled',staff_note:(o.staff_note?o.staff_note+'\n':'')+st.sid+(o.method==='manual'?(v.checked==='yes'?' · টাকা মিলেছে':' · টাকা মেলানো বাকি'):'')})}catch(err){return T('বদলানো গেল না')+': '+err.message}
+  closeDlg();toast(T(had?'শিক্ষার্থী আগেই এই ব্যাচে ভর্তি আছে। শুধু পেমেন্ট নিন।':'ভর্তি হয়েছে। এখন পেমেন্টের রিসিপ্ট বানান।'));
+  if(o.method==='manual'&&v.checked==='yes'&&num(o.amount_bdt)>0){payState.batch=v.batchId;payState.enr=e.id;go('pay');setTimeout(()=>{const r=$('v_pay');if(!r)return;const ins=[...r.querySelectorAll('input')];
+   const amt=ins.find(i=>i.type==='number');if(amt){amt.value=num(o.amount_bdt);amt.dispatchEvent(new Event('input',{bubbles:true}))}
+   const trx=ins.find(i=>/8N7A6B5C4D/.test(i.placeholder||''));if(trx){trx.value=o.trx||'';trx.dispatchEvent(new Event('input',{bubbles:true}))}
+   const ms=[...r.querySelectorAll('select')].find(s=>[...s.options].some(op=>/^(bkash|nagad):/.test(op.value)));if(ms){const want=String(o.pay_app||'').toLowerCase()+':';const op=[...ms.options].find(op=>op.value.startsWith(want));if(op){ms.value=op.value;ms.dispatchEvent(new Event('change',{bubbles:true}))}}},350)}
+  else refresh();return false}})}
+VIEWS.orders=function(root){clear(root);root.append(h('div',{class:'tbar'},h('h2',{class:'grow',style:'margin:0',text:T('ওয়েবসাইট থেকে আসা ভর্তি ও পেমেন্ট')}),btn('↻',()=>{ordState.rows=null;refresh()},'ghost')),
+ h('p',{class:'muted small',text:T('ওয়েবসাইটে কেউ ভর্তি ফর্ম পূরণ করলে বা bKash/Nagad-এ টাকা পাঠিয়ে ট্রানজেকশন আইডি দিলে সেটা এখানে আসে। bKash/Nagad অ্যাপে টাকা এসেছে কিনা মিলিয়ে তারপর ভর্তি করুন।')}));
+ if(!hubOn()||!HS){root.append(h('p',{class:'err',text:T('এই পাতা দেখতে অনলাইনে লগইন থাকতে হবে।')}));return}
+ const out=h('div',{class:'panel'},h('p',{class:'muted',text:T('লোড হচ্ছে...')}));root.append(out);
+ const draw=rows=>{clear(out);const cnt=k=>rows.filter(o=>k==='all'||o.status===k).length;
+  out.append(h('div',{class:'btns',style:'margin-bottom:10px'},...[['new','নতুন'],['contacted','যোগাযোগ হয়েছে'],['enrolled','ভর্তি হয়েছে'],['rejected','বাতিল'],['all','সব']].map(([k,t0])=>btn(T(t0)+' ('+bnd(cnt(k))+')',()=>{ordState.tab=k;draw(rows)},ordState.tab===k?'':'ghost'))));
+  const list=rows.filter(o=>ordState.tab==='all'||o.status===ordState.tab);
+  out.append(table([{t:'অর্ডার নং',v:o=>h('span',null,h('b',{text:o.no}),h('div',{class:'muted small',text:actDay(o.created_at)+' '+actTime(o.created_at)}))},
+   {t:'নাম',v:o=>h('span',null,h('b',{text:o.name}),h('div',{class:'small'},h('a',{href:'https://wa.me/'+String(o.phone).replace(/\D/g,''),target:'_blank',rel:'noopener',text:o.phone})),o.email?h('div',{class:'muted small',text:o.email}):null)},
+   {t:'কোর্স',v:o=>h('span',null,o.kind==='donation'?h('span',{class:'tag gold',text:T('অনুদান')}):null,o.kind==='donation'?' '+(((o.items||[])[0]||{}).project||''):ordItems(o),o.address?h('div',{class:'muted small',text:T('ঠিকানা')+': '+o.address}):null,o.note?h('div',{class:'muted small',text:T('নোট')+': '+o.note}):null)},
+   {t:'পেমেন্ট',v:o=>o.method==='manual'?h('span',null,h('b',{text:tk(o.amount_bdt)}),h('div',{class:'small',text:(o.pay_app||'')+' · '+(o.pay_from||'')}),h('div',{class:'small',style:'font-family:monospace',text:o.trx||''})):h('span',{class:'tag',text:T('যোগাযোগ করে পেমেন্ট')})},
+   {t:'অবস্থা',v:o=>h('span',null,h('span',{class:'tag '+(o.status==='new'?'warn':o.status==='enrolled'?'ok':o.status==='rejected'?'bad':''),text:T(o.kind==='donation'&&o.status==='enrolled'?'লেখা হয়েছে':ORD_ST[o.status]||o.status)}),o.staff_note?h('div',{class:'muted small',text:o.staff_note}):null)},
+   {t:'',cls:'act',v:o=>h('span',null,o.status!=='enrolled'&&o.status!=='rejected'?(o.kind==='donation'?btn('অনুদান হিসেবে লিখুন',()=>ordDonate(o),'gold'):btn('যাচাই করে ভর্তি করুন',()=>ordEnroll(o),'gold')):null,o.status==='new'?btn('যোগাযোগ হয়েছে চিহ্ন দিন',async()=>{try{await ordPatch(o,{status:'contacted'});draw(rows)}catch(e){toast(T('বদলানো গেল না'))}}):null,
+     o.status!=='enrolled'&&o.status!=='rejected'?btn('বাতিল করুন',async()=>{const why=await askFrom('prompt',T('কেন বাতিল করছেন?'),'');if(why==null)return;try{await ordPatch(o,{status:'rejected',staff_note:String(why).slice(0,900)});toast(T('বাতিল হয়েছে'));draw(rows)}catch(e){toast(T('বদলানো গেল না'))}},'bad'):null)}],list,'এখনো ওয়েবসাইট থেকে কোনো ভর্তি আসেনি।'))};
+ if(ordState.rows&&Date.now()-ordState.at<60e3){draw(ordState.rows);return}
+ if(!navigator.onLine){clear(out).append(h('p',{class:'err',text:T('ইন্টারনেট নেই। সংযোগ পেলে আবার চেষ্টা করুন।')}));return}
+ ordLoad().then(draw).catch(e=>{clear(out).append(h('p',{class:'err',text:T('তালিকা আনা গেল না: ')+e.message}))})};
+NAV.forEach(g=>{const i=g[1].findIndex(x=>x[0]==='pay');if(i>=0)g[1].splice(i,0,['orders','🛒','ওয়েবসাইটের ভর্তি'])});NAV_T.orders='ওয়েবসাইটের ভর্তি';
+ROLE_VIEWS.office.push('orders');ROLE_VIEWS.accountant.push('orders');
+/* new-order count beside the menu item, checked every 3 minutes */
+let ordCount=0;const _navCountO=navCount;navCount=function(k){return k==='orders'?ordCount:_navCountO(k)};
+async function ordBadge(){if(!hubOn()||!HS||!navigator.onLine||!viewAllowed('orders'))return;try{const r=await hubReq('/rest/v1/site_orders?select=id&status=eq.new&limit=99');if(r.length!==ordCount){ordCount=r.length;buildNav()}}catch(e){}}
+setInterval(ordBadge,180e3);setTimeout(ordBadge,6000);
+/* ---- sync helpers: same content check and clash count ---- */
+function hubCanon(v){if(Array.isArray(v))return v.map(hubCanon);if(v&&typeof v==='object'){const o={};Object.keys(v).sort().forEach(k=>{if(k!=='updatedAt'&&k!=='_srv'&&k!=='id')o[k]=hubCanon(v[k])});return o}return v}
+function hubSame(a,b){try{return JSON.stringify(hubCanon(a))===JSON.stringify(hubCanon(b))}catch(e){return false}}
+async function hubClashes(rows){const me=HS&&HS.user&&HS.user.id;const by={};
+ rows.forEach(r=>{if(r.collection==='settings')return;const loc=(DB[r.collection]||[]).find(x=>x.id===r.id);if(loc&&loc._srv)(by[r.collection]=by[r.collection]||[]).push([r.id,loc._srv])});
+ let n=0;for(const c of Object.keys(by)){for(let i=0;i<by[c].length;i+=60){const part=by[c].slice(i,i+60);
+  const q='/rest/v1/hub_records?select=id,server_at,updated_by&collection=eq.'+encodeURIComponent(c)+'&id=in.('+part.map(x=>'"'+encodeURIComponent(x[0])+'"').join(',')+')';
+  const got=await hubReq(q);got.forEach(g=>{const p=part.find(x=>x[0]===g.id);if(p&&String(g.server_at)>String(p[1])&&g.updated_by&&g.updated_by!==me)n++})}}
+ return n}
+
+/* course builder: show when the website price and the linked batch fee differ */
+(()=>{const o=cbPubPanel;cbPubPanel=function(r,compact){const box=o(r,compact);try{if(r.courseId&&r.bdt!==''&&r.bdt!=null){const bs=all('batches').filter(b=>b.courseId===r.courseId&&!['completed','cancelled'].includes(b.status)&&num(b.fee)>0&&num(b.fee)!==num(r.bdt));
+ if(bs.length)box.prepend(h('p',{class:'note warn',style:'margin-top:0'},T('ওয়েবসাইটের দাম আর ব্যাচের ফি আলাদা:')+' '+T('ওয়েবসাইট')+' '+tk(r.bdt)+' · '+bs.map(b=>T('ব্যাচ')+' '+batchName(b)+' '+tk(b.fee)).join(', ')))}}catch(e){}return box}})();
 
 /* ================= start ================= */
 (async function init(){
