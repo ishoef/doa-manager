@@ -1,0 +1,12 @@
+{
+  "name": "doa-administration",
+  "private": true,
+  "description": "DOA Administration: the academy management app of Ad-Dirasah Online Academy",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}
