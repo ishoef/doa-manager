@@ -10,13 +10,13 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json',
   '.png': 'image/png', '.ttf': 'font/ttf', '.otf': 'font/otf', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
-export function serve() {
+export function serve(root = ROOT) {
   return new Promise(res => {
     const srv = http.createServer((req, rsp) => {
       let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
       if (p.endsWith('/')) p += 'index.html';
-      const f = path.join(ROOT, p);
-      if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
+      const f = path.join(root, p);
+      if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { rsp.writeHead(404); rsp.end(); return; }
       rsp.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' });
       fs.createReadStream(f).pipe(rsp);
     });
@@ -28,7 +28,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 // opts.online: pretend the internet is on (default true). opts.fetch: replacement for the server calls.
 export async function boot(opts = {}) {
-  const srv = await serve();
+  const srv = await serve(opts.root);
   const url = `http://127.0.0.1:${srv.address().port}/index.html`;
   const errors = [];
   const vc = new VirtualConsole();
