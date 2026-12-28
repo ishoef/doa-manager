@@ -44,34 +44,77 @@ function nextNo(prefix,col,field){let n=1;const used=new Set(all(col).map(x=>x[f
 function subTabs(root,tabs,cur,on){const bar=h('div',{class:'seg',style:'margin-bottom:14px;flex-wrap:wrap;display:flex'});tabs.forEach(([k,t])=>bar.append(h('button',{type:'button','aria-pressed':k===cur?'true':'false',text:t,onclick:()=>on(k)})));root.append(bar)}
 function ensureSubjects(){if(all('tsubjects').length||DB.meta.subjSeeded)return;DEF_SUBJECTS.forEach(([cat,list])=>list.forEach(n=>DB.tsubjects.push({id:uid(),name:n,cat,level:'',langs:'বাংলা, আরবি',dur:60,tutorIds:[],status:'active',createdAt:'2026-01-01T00:00:00.000Z',updatedAt:'2026-01-01T00:00:00.000Z'})));DB.meta.subjSeeded=true;save()}
 
+const TU_TABS=[['dash','ড্যাশবোর্ড','📊'],['req','অনুরোধ','📝'],['prog','প্রোগ্রাম ও এনরোলমেন্ট','📘'],['sched','সময়সূচি ও সেশন','🗓'],['match','টিউটর ও অ্যাসাইনমেন্ট','🧑‍🏫'],['subj','বিষয়','📚'],['fin','টিউটরিং হিসাব','💳'],['rep','রিপোর্ট','📈']];
+const TU_OPEN_REQ=['new','review','info','assess','approved','matching','offer','waiting'];
+function tuTabs(root,tabs,cur,on,small){const bar=h('div',{class:'tuTabs'+(small?' sm':''),role:'tablist'});
+ tabs.forEach(([k,t,ic])=>bar.append(h('button',{type:'button',role:'tab',class:'tuTab','aria-selected':k===cur?'true':'false',onclick:()=>{if(k!==cur)on(k)}},ic?h('span',{class:'ic','aria-hidden':'true',text:ic}):null,h('span',{text:t}))));
+ root.append(bar);setTimeout(()=>{const a=bar.querySelector('[aria-selected="true"]');if(a&&bar.scrollWidth>bar.clientWidth)bar.scrollLeft=Math.max(0,a.offsetLeft-(bar.clientWidth-a.offsetWidth)/2)},0);return bar}
+function tuInit(name){const t=String(name||'?').trim();return (t.match(/[A-Za-z\u0980-\u09FF\u0600-\u06FF]/)||['?'])[0].toUpperCase()}
+function tuEmpty(ic,t){return h('div',{class:'tuEmpty'},h('span',{class:'ic','aria-hidden':'true',text:ic}),h('span',{text:t}))}
+function tuPanel(title,count,...kids){return h('section',{class:'panel tuPanel'},h('div',{class:'tuPh'},h('h3',{text:title}),count!=null?h('span',{class:'tuCount',text:bnd(count)}):null),...kids)}
+function tuKpi(ic,label,value,tone,sub){return h('div',{class:'tuKpi '+(tone||'')},h('div',{class:'tuKi','aria-hidden':'true',text:ic}),h('div',{class:'tuKb'},h('div',{class:'k',text:label}),h('div',{class:'v',text:value}),sub?h('div',{class:'s'},sub):null))}
+function tuSub(label,value){return h('span',null,h('span',{text:label}),' ',h('b',{text:value}))}
+function tuBar(used,total){const pct=total?Math.min(100,Math.round(used*100/total)):0;return h('div',{class:'tuBar',role:'progressbar','aria-valuemin':'0','aria-valuemax':String(total||0),'aria-valuenow':String(used||0)},h('i',{style:'width:'+pct+'%'}))}
+function tuSessTone(s){return s.status==='completed'?'ok':['student_absent','tutor_absent','makeup_req'].includes(s.status)?'bad':['cancelled','rescheduled'].includes(s.status)?'mute':'navy'}
+function tuSessItem(s,withDate){const p=get('tprogs',s.progId);const lk=s.link||(p||{}).link;
+ return h('div',{class:'tuItem tone-'+tuSessTone(s)},
+  h('div',{class:'tuWhen'},withDate?h('b',{text:fmtDate(s.date).split(' ').slice(0,2).join(' ')}):null,h(withDate?'span':'b',{text:s.start?bnd(s.start):'—'}),!withDate&&s.end?h('span',{text:bnd(s.end)}):null),
+  h('div',{class:'tuMain'},h('b',{text:progName(p)}),h('div',{class:'muted small',text:[p?progStuNames(p):'',staffName(sessTutor(s))].filter(x=>x&&x!=='—').join(' · ')})),
+  h('div',{class:'tuAct'},stTag(SESS_ST,s.status,['completed','confirmed'],['student_absent','tutor_absent','cancelled','makeup_req']),lk?h('a',{class:'btn sm ghost',href:lk,target:'_blank',rel:'noopener',text:'লিংক'}):null,btn('খুলুন',()=>sessForm(s),'')))}
+function tuReqItem(r){return h('div',{class:'tuItem tuClick',tabindex:'0',role:'button',onclick:e=>{if(e.target.closest('button'))return;reqForm(r)},onkeydown:e=>{if(e.key==='Enter'&&e.target===e.currentTarget)reqForm(r)}},
+  h('div',{class:'tuAv','aria-hidden':'true',text:tuInit(reqName(r))}),
+  h('div',{class:'tuMain'},h('b',{text:reqName(r)}),h('div',{class:'muted small',text:[r.no,subjName(r.subjectId),stLabel(PTYPE,r.ptype),r.start?fmtDate(r.start):''].filter(x=>x&&x!=='—').join(' · ')})),
+  h('div',{class:'tuAct'},stTag(REQ_ST,r.status,['converted','approved'],['rejected','cancelled']),r.status!=='converted'?btn('টিউটর খুঁজুন',()=>matchDlg(r)):null))}
+function tuProgCard(p){const s=progStats(p),f=progFee(p);
+ return h('div',{class:'tuCard',tabindex:'0',role:'button',onclick:()=>{tState.prog=p.id;refresh()},onkeydown:e=>{if(e.key==='Enter'){tState.prog=p.id;refresh()}}},
+  h('div',{class:'tuCh'},h('b',{text:progName(p)}),stTag(PROG_ST,p.status,['active','completed','ready'],['cancelled','terminated'])),
+  h('div',{class:'muted small',text:[p.no,stLabel(PTYPE,p.ptype)].filter(Boolean).join(' · ')}),
+  h('div',{class:'tuWho'},h('span',null,h('span',{class:'muted',text:'শিক্ষার্থী'}),' ',progStuNames(p)),h('span',null,h('span',{class:'muted',text:'টিউটর'}),' ',p.tutorId?staffName(p.tutorId):h('span',{class:'tag bad',text:'নেই'}))),
+  h('div',{class:'tuProg'},h('div',{class:'tuProgT'},h('span',{class:'muted small',text:'ক্লাস'}),h('b',{class:'small',text:bnd(s.used)+' / '+bnd(s.total)})),tuBar(s.used,s.total)),
+  h('div',{class:'tuFoot'},f.due?h('span',{class:'tag bad'},h('span',{text:'বকেয়া'}),' '+tk(f.due)):h('span',{class:'tag ok',text:'বকেয়া নেই'}),s.attPct!=null?h('span',{class:'tag'},h('span',{text:'উপস্থিতি'}),' '+bnd(s.attPct)+'%'):null))}
+
 VIEWS.tutor=function(root){clear(root);ensureSubjects();
- if(tState.prog&&get('tprogs',tState.prog)){progPage(root,get('tprogs',tState.prog));return}tState.prog='';
- subTabs(root,[['dash','ড্যাশবোর্ড'],['req','অনুরোধ'],['prog','প্রোগ্রাম ও এনরোলমেন্ট'],['sched','সময়সূচি ও সেশন'],['match','টিউটর ও অ্যাসাইনমেন্ট'],['subj','বিষয়'],['fin','টিউটরিং হিসাব'],['rep','রিপোর্ট']],tState.tab,k=>{tState.tab=k;refresh()});
- ({dash:tDash,req:tReqs,prog:tProgs,sched:tSched,match:tMatch,subj:tSubj,fin:tFin,rep:tRep}[tState.tab]||tDash)(root)};
+ if(tState.prog&&get('tprogs',tState.prog)){const w=h('div',{class:'tuPage tuFade'});root.append(w);progPage(w,get('tprogs',tState.prog));return}tState.prog='';
+ const td=today();const todayN=all('tsessions').filter(s=>s.date===td&&!['cancelled','rescheduled'].includes(s.status)).length;const pendN=all('treqs').filter(r=>TU_OPEN_REQ.includes(r.status)).length;
+ root.append(h('div',{class:'tuHero'},h('div',{class:'tuHeroT'},h('h2',{text:'প্রাইভেট টিউটরিং'}),h('div',{class:'tuChips'},h('span',{class:'tuChip'},h('span',{text:'আজকের সেশন'}),' ',h('b',{text:bnd(todayN)})),h('span',{class:'tuChip'+(pendN?' warn':'')},h('span',{text:'অপেক্ষমাণ অনুরোধ'}),' ',h('b',{text:bnd(pendN)})))),
+  h('div',{class:'tuHeroB'},h('button',{type:'button',class:'btn gold',text:'+ নতুন অনুরোধ',onclick:()=>reqForm()}),h('button',{type:'button',class:'btn ghost',text:'+ নতুন প্রোগ্রাম',onclick:()=>progForm()}),h('button',{type:'button',class:'btn ghost',text:'💳 পেমেন্ট নিন',onclick:()=>tPayForm()}))));
+ tuTabs(root,TU_TABS,tState.tab,k=>{tState.tab=k;tState.q='';tState.st='';refresh()});
+ const body=h('div',{class:'tuPage tuFade'});root.append(body);
+ ({dash:tDash,req:tReqs,prog:tProgs,sched:tSched,match:tMatch,subj:tSubj,fin:tFin,rep:tRep}[tState.tab]||tDash)(body)};
 function tDash(root){const rq=all('treqs'),pg=all('tprogs'),ss=all('tsessions');const td=today();
- const pend=rq.filter(r=>['new','review','info','assess','approved','matching','offer','waiting'].includes(r.status));
+ const pend=rq.filter(r=>TU_OPEN_REQ.includes(r.status));
  const act=pg.filter(p=>p.status==='active');const stu=new Set(pg.filter(p=>['active','paused','ready'].includes(p.status)).flatMap(p=>p.studentIds||[]));
  const tus=new Set(act.map(p=>p.tutorId).filter(Boolean));const rev=all('payments').filter(x=>x.progId).reduce((a,x)=>a+num(x.amount),0);
  const due=pg.filter(p=>!['cancelled','draft','archived'].includes(p.status)).reduce((a,p)=>a+progFee(p).due,0);
  const pendE=ss.filter(s=>s.status==='completed'&&s.pay!=='paid').reduce((a,s)=>a+sessEarn(s),0);
- root.append(h('div',{class:'qa'},...[['📝','নতুন অনুরোধ',()=>reqForm()],['📘','নতুন প্রোগ্রাম',()=>progForm()],['🗓','আজকের সেশন',()=>{tState.tab='sched';refresh()}],['💳','টিউটরিং পেমেন্ট',()=>tPayForm()],['🧑‍🏫','টিউটর সম্মানী',()=>{tState.tab='fin';refresh()}]].map(([ic,t,fn])=>h('button',{type:'button',onclick:fn},h('span',{class:'ic',text:ic}),t))));
- root.append(h('div',{class:'statgrid'},stat('মোট অনুরোধ',bnd(rq.length),'navy'),stat('অপেক্ষমাণ অনুরোধ',bnd(pend.length),'gold'),stat('চলমান প্রোগ্রাম',bnd(act.length),'ok'),stat('প্রাইভেট শিক্ষার্থী',bnd(stu.size)),stat('টিউটর (চলমান)',bnd(tus.size)),
-  stat('সম্পন্ন প্রোগ্রাম',bnd(pg.filter(p=>p.status==='completed').length)),stat('বাতিল/প্রত্যাখ্যাত অনুরোধ',bnd(rq.filter(r=>['rejected','cancelled'].includes(r.status)).length)),stat('টিউটরিং আয় (আদায়)',tk(rev),'ok'),stat('বকেয়া',tk(due),due?'bad':''),stat('টিউটরের পাওনা',tk(pendE),'gold')));
- const g=h('div',{class:'grid2'});root.append(g);
+ const done=pg.filter(p=>p.status==='completed').length,rej=rq.filter(r=>['rejected','cancelled'].includes(r.status)).length;
+ root.append(h('div',{class:'tuKpis'},
+  tuKpi('📝','অপেক্ষমাণ অনুরোধ',bnd(pend.length),pend.length?'gold':'',h('span',null,tuSub('মোট অনুরোধ',bnd(rq.length)),' · ',tuSub('বাতিল/প্রত্যাখ্যাত',bnd(rej)))),
+  tuKpi('📘','চলমান প্রোগ্রাম',bnd(act.length),'navy',tuSub('সম্পন্ন প্রোগ্রাম',bnd(done))),
+  tuKpi('🎓','প্রাইভেট শিক্ষার্থী',bnd(stu.size),'',tuSub('টিউটর (চলমান)',bnd(tus.size))),
+  tuKpi('💰','টিউটরিং আয় (আদায়)',tk(rev),'ok',h('span',{class:due?'bad':''},tuSub('বকেয়া',tk(due)))),
+  tuKpi('🧑‍🏫','টিউটরের পাওনা',tk(pendE),pendE?'gold':'')));
  const tdS=ss.filter(s=>s.date===td&&!['cancelled','rescheduled'].includes(s.status)).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
- g.append(h('div',{class:'panel'},h('h3',{text:'আজকের টিউটরিং সেশন',style:'margin-top:0'}),sessTable(tdS,'আজ কোনো সেশন নেই।')));
- const up=ss.filter(s=>s.date>td&&['scheduled','confirmed'].includes(s.status)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).slice(0,8);
- g.append(h('div',{class:'panel'},h('h3',{text:'সামনের সেশন',style:'margin-top:0'}),sessTable(up,'সামনে কোনো সেশন নির্ধারিত নেই।')));
- g.append(h('div',{class:'panel'},h('h3',{text:'সাম্প্রতিক অনুরোধ',style:'margin-top:0'}),table([{t:'নম্বর',v:r=>r.no},{t:'নাম',v:r=>reqName(r)},{t:'বিষয়',v:r=>subjName(r.subjectId)},{t:'অবস্থা',v:r=>stTag(REQ_ST,r.status,['converted','approved'],['rejected','cancelled'])},{t:'',cls:'act',v:r=>btn('খুলুন',()=>reqForm(r),'')}],rq.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,6),'এখনো কোনো অনুরোধ নেই।')));
+ const up=ss.filter(s=>s.date>td&&['scheduled','confirmed'].includes(s.status)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)).slice(0,6);
  const unassigned=pg.filter(p=>!p.tutorId&&!['completed','cancelled','terminated','archived'].includes(p.status));
  const dueP=pg.filter(p=>!['cancelled','draft','archived'].includes(p.status)&&progFee(p).due>0);
- g.append(h('div',{class:'panel'},h('h3',{text:'যা নিয়ে কাজ বাকি',style:'margin-top:0'}),table([{t:'বিষয়',v:x=>x[0]},{t:'প্রোগ্রাম',v:x=>progName(x[1])+' · '+progStuNames(x[1])},{t:'',cls:'act',v:x=>btn('খুলুন',()=>{tState.prog=x[1].id;refresh()},'')}],
-  unassigned.map(p=>['টিউটর ঠিক হয়নি',p]).concat(dueP.map(p=>['বকেয়া '+tk(progFee(p).due),p]),act.filter(p=>{const s=progStats(p);return s.total&&s.remaining<=2}).map(p=>['শেষের কাছাকাছি',p])).slice(0,10),'সব ঠিক আছে।')));
- const fb=all('tfeedback').sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);
- g.append(h('div',{class:'panel'},h('h3',{text:'সাম্প্রতিক শিক্ষার্থী ফিডব্যাক',style:'margin-top:0'}),table([{t:'প্রোগ্রাম',v:f=>progName(get('tprogs',f.progId))},{t:'রেটিং',v:f=>'★'.repeat(num(f.tutorRating))},{t:'মন্তব্য',v:f=>(f.comments||'').slice(0,60)},{t:'',v:f=>f.complaint?h('span',{class:'tag '+(f.resolved?'ok':'bad'),text:f.resolved?'সমাধান হয়েছে':'অভিযোগ'}):''}],fb,'এখনো কোনো ফিডব্যাক নেই।')));
- g.append(h('div',{class:'panel'},h('h3',{text:'টিউটরদের অবস্থা',style:'margin-top:0'}),table([{t:'টিউটর',v:m=>m.name},{t:'চলমান প্রোগ্রাম',cls:'n',v:m=>bnd(pg.filter(p=>p.tutorId===m.id&&p.status==='active').length)},{t:'এ সপ্তাহে সেশন',cls:'n',v:m=>{const w=weekRange(td);return bnd(ss.filter(s=>sessTutor(s)===m.id&&s.date>=w[0]&&s.date<=w[6]&&!['cancelled','rescheduled'].includes(s.status)).length)}},{t:'সময়',v:m=>availText(m)}],tutors(),'আগে “শিক্ষক ও কর্মী” পাতায় টিউটর যোগ করুন।')));
+ const todo=unassigned.map(p=>['bad','টিউটর ঠিক হয়নি',p]).concat(dueP.map(p=>['bad','বকেয়া '+tk(progFee(p).due),p]),act.filter(p=>{const s=progStats(p);return s.total&&s.remaining<=2}).map(p=>['gold','শেষের কাছাকাছি',p])).slice(0,8);
+ const g=h('div',{class:'tuGrid'});root.append(g);
+ g.append(tuPanel('আজকের টিউটরিং সেশন',tdS.length,tdS.length?h('div',{class:'tuList'},tdS.map(s=>tuSessItem(s))):tuEmpty('☕','আজ কোনো সেশন নেই।')),
+  tuPanel('যা নিয়ে কাজ বাকি',todo.length,todo.length?h('div',{class:'tuList'},todo.map(([tone,why,p])=>h('div',{class:'tuItem tuClick tone-'+tone,tabindex:'0',role:'button',onclick:()=>{tState.prog=p.id;refresh()},onkeydown:e=>{if(e.key==='Enter'){tState.prog=p.id;refresh()}}},
+    h('div',{class:'tuMain'},h('b',{text:progName(p)}),h('div',{class:'muted small',text:progStuNames(p)})),h('div',{class:'tuAct'},h('span',{class:'tag '+tone,text:why}))))):tuEmpty('✅','সব ঠিক আছে।')),
+  tuPanel('সামনের সেশন',up.length,up.length?h('div',{class:'tuList'},up.map(s=>tuSessItem(s,true))):tuEmpty('🗓','সামনে কোনো সেশন নির্ধারিত নেই।')),
+  tuPanel('সাম্প্রতিক অনুরোধ',null,rq.length?h('div',{class:'tuList'},rq.slice().sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,5).map(tuReqItem)):tuEmpty('📝','এখনো কোনো অনুরোধ নেই।'),
+   rq.length>5?h('button',{type:'button',class:'tuMore',text:'সব অনুরোধ দেখুন →',onclick:()=>{tState.tab='req';refresh()}}):null));
+ const tl=tutors();const w=weekRange(td);
+ root.append(tuPanel('টিউটরদের অবস্থা',tl.length,tl.length?h('div',{class:'tuTutors'},tl.map(m=>{const n=pg.filter(p=>p.tutorId===m.id&&p.status==='active').length;const wk=ss.filter(s=>sessTutor(s)===m.id&&s.date>=w[0]&&s.date<=w[6]&&!['cancelled','rescheduled'].includes(s.status)).length;
+   return h('div',{class:'tuTutor'},h('div',{class:'tuAv','aria-hidden':'true',text:tuInit(m.name)}),h('div',{class:'tuMain'},h('b',{text:m.name}),h('div',{class:'muted small',text:availText(m)}),h('div',{class:'tuNums'},tuSub('চলমান প্রোগ্রাম',bnd(n)),tuSub('এ সপ্তাহে সেশন',bnd(wk)))))})):tuEmpty('🧑‍🏫','আগে “শিক্ষক ও কর্মী” পাতায় টিউটর যোগ করুন।')));
+ const fb=all('tfeedback').slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,5);
+ const g2=h('div',{class:'tuGrid'});root.append(g2);
+ g2.append(tuPanel('সাম্প্রতিক শিক্ষার্থী ফিডব্যাক',null,fb.length?h('div',{class:'tuList'},fb.map(f=>h('div',{class:'tuItem'},h('div',{class:'tuMain'},h('b',{text:progName(get('tprogs',f.progId))}),h('div',{class:'muted small',text:(f.comments||'').slice(0,90)})),
+   h('div',{class:'tuAct'},num(f.tutorRating)?h('span',{class:'tuStars','aria-label':String(num(f.tutorRating))+'/5',text:'★'.repeat(num(f.tutorRating))+'☆'.repeat(Math.max(0,5-num(f.tutorRating)))}):null,f.complaint?h('span',{class:'tag '+(f.resolved?'ok':'bad'),text:f.resolved?'সমাধান হয়েছে':'অভিযোগ'}):null)))):tuEmpty('💬','এখনো কোনো ফিডব্যাক নেই।')));
  const ks=monthKeys(6);const rv={};ks.forEach(k=>rv[k]=0);all('payments').filter(x=>x.progId).forEach(x=>{const k=(x.date||'').slice(0,7);if(k in rv)rv[k]+=num(x.amount)});
- root.append(h('div',{class:'panel'},h('h3',{text:'মাসিক টিউটরিং আয়',style:'margin-top:0'}),barChart(ks.map(k=>MONTHS.bn[Number(k.slice(5))-1].slice(0,3)),[{n:'টিউটরিং আয়',c:'#153151',v:ks.map(k=>rv[k])}]),h('p',{class:'muted small',text:'চলমান '+bnd(act.length)+' · সম্পন্ন '+bnd(pg.filter(p=>p.status==='completed').length)+' প্রোগ্রাম'})));
+ g2.append(tuPanel('মাসিক টিউটরিং আয়',null,barChart(ks.map(k=>MONTHS.bn[Number(k.slice(5))-1].slice(0,3)),[{n:'টিউটরিং আয়',c:'#153151',v:ks.map(k=>rv[k])}])));
 }
 function availText(m){const d=(m.availDays||[]).map(x=>DAY_BN[Number(x)]).join(', ');return (d||'দিন ঠিক নেই')+(m.availFrom?' · '+bnd(m.availFrom)+'–'+bnd(m.availTo||''):'')}
 function weekRange(d){const x=new Date(d+'T12:00');const off=(x.getDay()+1)%7;x.setDate(x.getDate()-off);const o=[];for(let i=0;i<7;i++){o.push(x.getFullYear()+'-'+pad(x.getMonth()+1,2)+'-'+pad(x.getDate(),2));x.setDate(x.getDate()+1)}return o}
@@ -80,13 +123,16 @@ function sessTable(rows,empty){return table([{t:'তারিখ ও সময�
 
 /* ---- requests ---- */
 const reqName=r=>{const s=get('students',r.studentId);return s?(s.nameEn||s.nameBn):(r.name||'—')};
-function tReqs(root){const q=h('input',{type:'search',placeholder:'নাম, নম্বর বা মোবাইল',value:tState.q});const st=h('select');[['','সব অবস্থা']].concat(REQ_ST).forEach(([v,t])=>st.append(h('option',{value:v,text:t})));st.value=tState.st;
- root.append(h('div',{class:'tbar'},h('div',{class:'grow'},q),h('div',null,st),h('button',{type:'button',class:'btn',text:'+ নতুন অনুরোধ',onclick:()=>reqForm()})));const list=h('div');root.append(list);
- const draw=()=>{tState.q=q.value.trim().toLowerCase();tState.st=st.value;clear(list);let rs=all('treqs');if(tState.st)rs=rs.filter(r=>r.status===tState.st);if(tState.q)rs=rs.filter(r=>[r.no,reqName(r),r.mobile,r.email].join(' ').toLowerCase().includes(tState.q));
+function tReqs(root){const q=h('input',{type:'search',placeholder:'নাম, নম্বর বা মোবাইল',value:tState.q,'aria-label':'অনুরোধ খুঁজুন'});
+ root.append(h('div',{class:'tbar'},h('div',{class:'grow'},q),h('button',{type:'button',class:'btn',text:'+ নতুন অনুরোধ',onclick:()=>reqForm()})));
+ const chips=h('div',{class:'tuFilters',role:'group','aria-label':'অবস্থা'});root.append(chips);const list=h('div',{class:'tuList'});root.append(list);
+ const drawChips=()=>{clear(chips);const rs=all('treqs');const opts=[['','সব অবস্থা',rs.length]].concat(REQ_ST.map(([k,t])=>[k,t,rs.filter(r=>r.status===k).length]).filter(x=>x[2]||x[0]===tState.st));
+  opts.forEach(([k,t,n])=>chips.append(h('button',{type:'button',class:'tuFilter','aria-pressed':tState.st===k?'true':'false',onclick:()=>{tState.st=k;drawChips();draw()}},h('span',{text:t}),h('b',{text:bnd(n)}))))};
+ const draw=()=>{tState.q=q.value.trim().toLowerCase();clear(list);let rs=all('treqs');if(tState.st)rs=rs.filter(r=>r.status===tState.st);if(tState.q)rs=rs.filter(r=>[r.no,reqName(r),r.mobile,r.email].join(' ').toLowerCase().includes(tState.q));
   rs.sort((a,b)=>(b.createdAt||'').localeCompare(a.createdAt||''));
-  list.append(table([{t:'নম্বর',v:r=>r.no},{t:'শিক্ষার্থী',v:r=>h('span',null,h('b',{text:reqName(r)}),h('div',{class:'muted small',text:r.mobile||((get('students',r.studentId)||{}).mobile)||''}))},{t:'বিষয়',v:r=>subjName(r.subjectId)},{t:'ধরন',v:r=>stLabel(PTYPE,r.ptype)},{t:'শুরু',v:r=>fmtDate(r.start)},{t:'অবস্থা',v:r=>stTag(REQ_ST,r.status,['converted','approved'],['rejected','cancelled'])},
-   {t:'',cls:'act',v:r=>h('span',null,btn('খুলুন',()=>reqForm(r),''),r.status!=='converted'?btn('টিউটর খুঁজুন',()=>matchDlg(r)):null)}],rs,'কোনো অনুরোধ নেই।'))};
- q.addEventListener('input',draw);st.addEventListener('change',draw);draw()}
+  if(!rs.length){list.append(tuEmpty('📝',all('treqs').length?'এই খোঁজে কোনো অনুরোধ নেই।':'কোনো অনুরোধ নেই।'));return}
+  rs.forEach(r=>list.append(tuReqItem(r)))};
+ q.addEventListener('input',draw);drawChips();draw()}
 function reqForm(r){const isNew=!r||!r.id;r=Object.assign({no:nextNo('PTR-','treqs','no'),status:'new',ptype:'one',term:'short',format:'online',lang:'বাংলা',tz:'Asia/Dhaka',start:today(),nClasses:8,log:[]},r||{});
  const logBox=h('div');(r.log||[]).slice().reverse().forEach(x=>logBox.append(h('div',{class:'small',style:'padding:4px 0;border-bottom:1px dashed var(--line)'},h('b',{text:fmtDate((x.t||'').slice(0,10))+': '}),x.txt)));const add=h('input',{type:'text',placeholder:'ভেতরের নোট বা যোগাযোগের বিবরণ'});
  formDialog({title:isNew?'নতুন টিউটরিং অনুরোধ':'অনুরোধ '+r.no,values:r,wide:true,fields:[{sec:'শিক্ষার্থী'},{k:'studentId',l:'বিদ্যমান শিক্ষার্থী (থাকলে)',type:'select',opts:()=>[['','— নতুন / নিবন্ধিত নয় —']].concat(all('students').sort((a,b)=>(a.nameEn||'').localeCompare(b.nameEn||'')).map(s=>[s.id,(s.nameEn||s.nameBn)+' · '+s.sid])),full:true},
@@ -136,13 +182,11 @@ function subjForm(s){const isNew=!s;s=Object.assign({cat:SUB_CATS[1],status:'act
   extraBtns:isNew?[]:[{t:'মুছুন',cls:'bad',fn:()=>{if(all('tprogs').some(p=>p.subjectId===s.id)||all('treqs').some(r=>r.subjectId===s.id)){alert('এই বিষয়ে প্রোগ্রাম বা অনুরোধ আছে। মুছে না ফেলে “বন্ধ” করে দিন।');return}if(confirmBox('মুছবেন?')){del('tsubjects',s.id);closeDlg();refresh()}}}],
   onSave:v=>{if(!v.name)return 'নাম দিন।';put('tsubjects',Object.assign(s,v));refresh();toast('সেভ হয়েছে')}})}
 /* ---- programs ---- */
-function tProgs(root){const q=h('input',{type:'search',placeholder:'প্রোগ্রাম, শিক্ষার্থী বা টিউটর',value:tState.q});const st=h('select');[['','সব অবস্থা']].concat(PROG_ST).forEach(([v,t])=>st.append(h('option',{value:v,text:t})));st.value=tState.st;
+function tProgs(root){const q=h('input',{type:'search',placeholder:'প্রোগ্রাম, শিক্ষার্থী বা টিউটর',value:tState.q,'aria-label':'প্রোগ্রাম খুঁজুন'});const st=h('select',{'aria-label':'অবস্থা'});[['','সব অবস্থা']].concat(PROG_ST).forEach(([v,t])=>st.append(h('option',{value:v,text:t})));st.value=tState.st;
  root.append(h('div',{class:'tbar'},h('div',{class:'grow'},q),h('div',null,st),h('button',{type:'button',class:'btn',text:'+ নতুন প্রোগ্রাম',onclick:()=>progForm()})));const list=h('div');root.append(list);
  const draw=()=>{tState.q=q.value.trim().toLowerCase();tState.st=st.value;clear(list);let ps=all('tprogs');if(tState.st)ps=ps.filter(p=>p.status===tState.st);else ps=ps.filter(p=>p.status!=='archived');
   if(tState.q)ps=ps.filter(p=>[p.no,progName(p),progStuNames(p),staffName(p.tutorId)].join(' ').toLowerCase().includes(tState.q));ps.sort((a,b)=>(b.updatedAt||'').localeCompare(a.updatedAt||''));
-  list.append(table([{t:'প্রোগ্রাম',v:p=>h('span',null,h('b',{text:progName(p)}),h('div',{class:'muted small',text:p.no+' · '+stLabel(PTYPE,p.ptype)}))},{t:'শিক্ষার্থী',v:p=>progStuNames(p)},{t:'টিউটর',v:p=>p.tutorId?staffName(p.tutorId):h('span',{class:'tag bad',text:'নেই'})},
-   {t:'ক্লাস',cls:'n',v:p=>{const s=progStats(p);return bnd(s.used)+'/'+bnd(s.total)}},{t:'বকেয়া',cls:'n',v:p=>{const f=progFee(p);return f.due?h('span',{class:'tag bad',text:tk(f.due)}):h('span',{class:'tag ok',text:'নেই'})}},{t:'অবস্থা',v:p=>stTag(PROG_ST,p.status,['active','completed','ready'],['cancelled','terminated'])},
-   {t:'',cls:'act',v:p=>btn('খুলুন',()=>{tState.prog=p.id;refresh()},'')}],ps,'কোনো প্রোগ্রাম নেই।'))};
+  list.append(ps.length?h('div',{class:'tuCards'},ps.map(tuProgCard)):tuEmpty('📘','কোনো প্রোগ্রাম নেই।'))};
  q.addEventListener('input',draw);st.addEventListener('change',draw);draw()}
 function progForm(p){const isNew=!p||!p.id;p=Object.assign({no:nextNo('PTP-','tprogs','no'),ptype:'one',term:'short',status:'draft',studentIds:[],start:today(),totalClasses:8,classMin:60,days:[],format:'online',lang:'বাংলা',priceModel:'package',fee:0,discount:0,rate:'',months:1,tutorModel:'session',tutorRate:0,tz:'Asia/Dhaka',topics:[]},p||{});
  const sumBox=h('div',{class:'sum'});
@@ -166,15 +210,16 @@ function progForm(p){const isNew=!p||!p.id;p=Object.assign({no:nextNo('PTP-','tp
    if(v.priceModel!=='package'&&v.priceModel!=='custom')v.fee=calcProgFee(v);const rec=put('tprogs',Object.assign(p,v));tState.prog=rec.id;go('tutor');toast('প্রোগ্রাম সেভ হয়েছে')}})}
 function progPage(root,p){const st=progStats(p),f=progFee(p);
  root.append(h('div',{class:'tbar'},btn('← সব প্রোগ্রাম',()=>{tState.prog='';tState.tab='prog';refresh()}),h('div',{class:'grow'}),btn('এডিট',()=>progForm(p),''),btn('টিউটর বদলান',()=>assignDlg(p)),btn('পেমেন্ট নিন',()=>tPayForm(p),'gold'),btn('WhatsApp',()=>progShareWa(p))));
- root.append(h('div',{class:'panel'},h('div',{style:'display:flex;gap:12px;align-items:center;flex-wrap:wrap'},h('h2',{text:progName(p),style:'margin:0'}),stTag(PROG_ST,p.status,['active','completed','ready'],['cancelled','terminated'])),
-  h('p',{class:'muted',style:'margin:4px 0 10px',text:[p.no,stLabel(PTYPE,p.ptype),stLabel(PTERM,p.term),stLabel(FORMAT,p.format),p.lang].filter(Boolean).join(' · ')}),
+ root.append(h('div',{class:'panel tuProgHero'},h('div',{class:'tuProgTop'},h('div',{class:'tuAv lg','aria-hidden':'true',text:tuInit(progName(p))}),h('div',{class:'tuMain'},h('div',{style:'display:flex;gap:10px;align-items:center;flex-wrap:wrap'},h('h2',{text:progName(p),style:'margin:0'}),stTag(PROG_ST,p.status,['active','completed','ready'],['cancelled','terminated'])),
+  h('p',{class:'muted',style:'margin:4px 0 0',text:[p.no,stLabel(PTYPE,p.ptype),stLabel(PTERM,p.term),stLabel(FORMAT,p.format),p.lang].filter(Boolean).join(' · ')}))),
+  h('div',{class:'tuProg big'},h('div',{class:'tuProgT'},h('span',{class:'muted small',text:'ক্লাসের অগ্রগতি'}),h('b',{class:'small',text:bnd(st.used)+' / '+bnd(st.total)})),tuBar(st.used,st.total)),
   h('div',{class:'kv2'},...[['শিক্ষার্থী',progStuNames(p)],['টিউটর',(p.tutorId?staffName(p.tutorId):'ঠিক হয়নি')+(p.subTutorId?' (বদলি: '+staffName(p.subTutorId)+')':'')],['বিষয়',subjName(p.subjectId)],['লক্ষ্য',p.objectives],['স্তর',[p.curLevel,p.targetLevel].filter(Boolean).join(' → ')],
    ['রুটিন',(p.days||[]).map(d=>DAY_BN[Number(d)]).join(', ')+(p.time?' · '+bnd(p.time):'')+(p.tz?' ('+p.tz+')':'')],['সময়কাল',fmtDate(p.start)+(p.end?' — '+fmtDate(p.end):'')],['পেমেন্ট প্ল্যান',p.payPlan],['নিয়ম',p.policy||S().tPolicy]].filter(x=>x[1]).flatMap(([a,b])=>[h('span',{text:a}),h('span',{text:b})])),
   h('div',{class:'btns'},...[['draft','pending','খসড়া → অনুমোদনে'],['pending','awaiting_pay','অনুমোদন দিন'],['awaiting_pay','ready','পেমেন্ট পেয়েছি → প্রস্তুত'],['ready','active','চালু করুন'],['active','paused','বিরতি দিন'],['paused','active','আবার চালু করুন']].filter(x=>x[0]===p.status).map(x=>btn(x[2],()=>{p.status=x[1];put('tprogs',p);refresh()},'')),
    !['completed','cancelled','terminated','archived'].includes(p.status)?btn('বাতিল করুন',()=>{const r=prompt('বাতিলের কারণ লিখুন');if(r==null)return;p.status='cancelled';p.cancelReason=r;put('tprogs',p);refresh()},'bad'):null,
    ['completed','cancelled','terminated'].includes(p.status)?btn('আর্কাইভ',()=>{p.status='archived';put('tprogs',p);tState.prog='';refresh()}):null,btn('মেয়াদ বাড়ান',()=>extendDlg(p)))));
- root.append(h('div',{class:'statgrid'},stat('মোট ক্লাস',bnd(st.total),'navy'),stat('হয়ে গেছে / গণনা হয়েছে',bnd(st.done)+' / '+bnd(st.used)),stat('বাকি ক্লাস',bnd(st.remaining),'gold'),stat('উপস্থিতি',st.attPct==null?'—':bnd(st.attPct)+'%','ok'),stat('ফি',tk(f.payable)),stat('বকেয়া',tk(f.due),f.due?'bad':'ok')));
- subTabs(root,[['sess','সেশন ও হাজিরা'],['prog','অগ্রগতি'],['fb','ফিডব্যাক'],['pay','পেমেন্ট'],['done','সমাপ্তি']],tState.ptab||'sess',k=>{tState.ptab=k;refresh()});
+ root.append(h('div',{class:'statgrid tuStats'},stat('মোট ক্লাস',bnd(st.total),'navy'),stat('হয়ে গেছে / গণনা হয়েছে',bnd(st.done)+' / '+bnd(st.used)),stat('বাকি ক্লাস',bnd(st.remaining),'gold'),stat('উপস্থিতি',st.attPct==null?'—':bnd(st.attPct)+'%','ok'),stat('ফি',tk(f.payable)),stat('বকেয়া',tk(f.due),f.due?'bad':'ok')));
+ tuTabs(root,[['sess','সেশন ও হাজিরা','🗓'],['prog','অগ্রগতি','📈'],['fb','ফিডব্যাক','💬'],['pay','পেমেন্ট','💳'],['done','সমাপ্তি','🏁']],tState.ptab||'sess',k=>{tState.ptab=k;refresh()},true);
  ({sess:pSess,prog:pProg,fb:pFb,pay:pPay,done:pDone}[tState.ptab||'sess'])(root,p,st,f)}
 function extendDlg(p){formDialog({title:'মেয়াদ বাড়ান / প্যাকেজ বদলান',values:{add:4,fee:0,end:p.end||''},fields:[{k:'add',l:'আরও কত ক্লাস যোগ হবে',type:'number'},{k:'fee',l:'বাড়তি ফি (টাকা)',type:'number'},{k:'end',l:'নতুন শেষের তারিখ',type:'date'},{k:'note',l:'নোট',full:true}],
  onSave:v=>{p.totalClasses=num(p.totalClasses)+num(v.add);p.fee=num(p.fee)+num(v.fee);if(v.end)p.end=v.end;p.extHist=(p.extHist||[]).concat([{t:nowIso(),add:num(v.add),fee:num(v.fee),note:v.note}]);if(p.status==='completed')p.status='active';put('tprogs',p);refresh();toast('প্রোগ্রাম বাড়ানো হয়েছে')}})}
@@ -265,10 +310,10 @@ function progShareWa(p){const st=progStats(p),f=progFee(p);openWa(progMobile(p),
 /* ---- schedule / calendar ---- */
 function tSched(root){if(!tState.week)tState.week=today();const wk=weekRange(tState.week);const tu=h('select');[['','সব টিউটর']].concat(tutors().map(m=>[m.id,m.name])).forEach(([v,t])=>tu.append(h('option',{value:v,text:t})));tu.value=tState.tutor;tu.addEventListener('change',()=>{tState.tutor=tu.value;refresh()});
  const mv=d=>{const x=new Date(tState.week+'T12:00');x.setDate(x.getDate()+d);tState.week=x.toISOString().slice(0,10);refresh()};
- root.append(h('div',{class:'tbar'},btn('← আগের সপ্তাহ',()=>mv(-7)),btn('এই সপ্তাহ',()=>{tState.week=today();refresh()}),btn('পরের সপ্তাহ →',()=>mv(7)),h('div',{class:'grow',style:'font-weight:700;align-self:center',text:fmtDate(wk[0])+' — '+fmtDate(wk[6])}),h('div',null,tu),h('button',{type:'button',class:'btn',text:'+ সেশন',onclick:()=>{const ps=all('tprogs').filter(p=>['active','ready','paused'].includes(p.status));if(!ps.length){alert('চলমান কোনো প্রোগ্রাম নেই।');return}formDialog({title:'কোন প্রোগ্রামের সেশন',values:{p:ps[0].id},fields:[{k:'p',l:'প্রোগ্রাম',type:'select',opts:ps.map(p=>[p.id,progName(p)]),full:true}],saveText:'পরের ধাপ',onSave:v=>{setTimeout(()=>sessForm({progId:v.p}),30);return true}})}})));
- const grid=h('div',{style:'display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:8px;overflow-x:auto'});root.append(grid);
+ root.append(h('div',{class:'tbar tuWeekBar'},h('div',{class:'tuWeekNav'},h('button',{type:'button',class:'btn sm ghost',text:'←',title:'আগের সপ্তাহ','aria-label':'আগের সপ্তাহ',onclick:()=>mv(-7)}),btn('এই সপ্তাহ',()=>{tState.week=today();refresh()}),h('button',{type:'button',class:'btn sm ghost',text:'→',title:'পরের সপ্তাহ','aria-label':'পরের সপ্তাহ',onclick:()=>mv(7)})),h('div',{class:'grow tuWeekT',text:fmtDate(wk[0])+' — '+fmtDate(wk[6])}),h('div',null,tu),h('button',{type:'button',class:'btn',text:'+ সেশন',onclick:()=>{const ps=all('tprogs').filter(p=>['active','ready','paused'].includes(p.status));if(!ps.length){alert('চলমান কোনো প্রোগ্রাম নেই।');return}formDialog({title:'কোন প্রোগ্রামের সেশন',values:{p:ps[0].id},fields:[{k:'p',l:'প্রোগ্রাম',type:'select',opts:ps.map(p=>[p.id,progName(p)]),full:true}],saveText:'পরের ধাপ',onSave:v=>{setTimeout(()=>sessForm({progId:v.p}),30);return true}})}})));
+ const grid=h('div',{class:'tuWeek'});root.append(grid);
  wk.forEach(d=>{const items=all('tsessions').filter(s=>s.date===d&&(!tState.tutor||sessTutor(s)===tState.tutor)).map(s=>({k:'t',s,t:s.start||''})).concat(all('classes').filter(c=>c.date===d&&(!tState.tutor||(c.teacherId||(get('batches',c.batchId)||{}).teacherId)===tState.tutor)).map(c=>({k:'b',c,t:c.time||''}))).sort((a,b)=>a.t.localeCompare(b.t));
-  grid.append(h('div',{class:'kcol',style:d===today()?'outline:2px solid var(--gold)':''},h('h4',null,h('span',{text:DAY_BN[new Date(d+'T12:00').getDay()]}),h('span',{class:'muted small',text:bnd(d.slice(8))})),
+  grid.append(h('div',{class:'kcol tuDay'+(d===today()?' today':'')},h('h4',null,h('span',{text:DAY_BN[new Date(d+'T12:00').getDay()]}),h('span',{class:'muted small',text:bnd(d.slice(8))})),
    items.map(it=>it.k==='t'?h('div',{class:'kcard',style:'cursor:pointer;border-left:4px solid '+(it.s.status==='completed'?'var(--ok)':['cancelled','rescheduled'].includes(it.s.status)?'#bbb':['student_absent','tutor_absent','makeup_req'].includes(it.s.status)?'var(--bad)':'var(--navy)'),onclick:()=>sessForm(it.s)},h('b',{text:bnd(it.s.start||'')+' '+progName(get('tprogs',it.s.progId)).slice(0,28)}),h('div',{class:'muted small',text:staffName(sessTutor(it.s))+' · '+stLabel(SESS_ST,it.s.status)})):
     h('div',{class:'kcard',style:'border-left:4px solid var(--gold)'},h('b',{text:bnd(it.c.time||'')+' '+batchName(get('batches',it.c.batchId))}),h('div',{class:'muted small',text:'ব্যাচের ক্লাস'}))),items.length?null:h('div',{class:'muted small',text:'—'})))});
  const pend=all('tsessions').filter(s=>s.date<today()&&['scheduled','confirmed'].includes(s.status)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
@@ -307,3 +352,4 @@ function tRep(root){const ps=all('tprogs'),rq=all('treqs'),ss=all('tsessions'),f
  root.append(h('div',{class:'btns'},btn('প্রোগ্রাম ডাউনলোড',()=>{const r=[['Program no','Program','Type','Students','Tutor','Subject','Status','Classes','Used','Fee','Paid','Due','Tutor cost']];ps.forEach(p=>{const s=progStats(p),f=progFee(p);r.push([p.no,progName(p),stLabel(PTYPE,p.ptype),progStuNames(p),staffName(p.tutorId),subjName(p.subjectId),stLabel(PROG_ST,p.status),s.total,s.used,f.payable,f.paid,f.due,sessOf(p.id).reduce((a,x)=>a+sessEarn(x),0)])});dlTable(r,'DOA_Tutoring_Programs_'+today()+'.csv')},''),
   btn('সেশন ডাউনলোড',()=>{const r=[['Date','Start','End','Program','Tutor','Status','Topic','Homework','Earning','Pay status']];ss.forEach(s=>r.push([s.date,s.start,s.end,progName(get('tprogs',s.progId)),staffName(sessTutor(s)),stLabel(SESS_ST,s.status),s.topic,s.homework,sessEarn(s),s.pay||''])) ;dlTable(r,'DOA_Tutoring_Sessions_'+today()+'.csv')})))}
 
+(d=>{for(const k in d)if(!(k in I18N))I18N[k]=d[k]})({'বকেয়া নেই':'No dues','💳 পেমেন্ট নিন':'💳 Take payment','বাতিল/প্রত্যাখ্যাত':'Cancelled/rejected','সব অনুরোধ দেখুন →':'See all requests →','অনুরোধ খুঁজুন':'Search requests','প্রোগ্রাম খুঁজুন':'Search programs','ক্লাসের অগ্রগতি':'Class progress','আগের সপ্তাহ':'Previous week','পরের সপ্তাহ':'Next week','এই খোঁজে কোনো অনুরোধ নেই।':'No requests match this search.'});
